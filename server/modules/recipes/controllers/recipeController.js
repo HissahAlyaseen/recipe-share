@@ -174,3 +174,43 @@ export const deleteRecipe = async (req, res) => {
     })
   }
 }
+// Search and filter published recipes
+export const searchRecipes = async (req, res) => {
+  try {
+    const { title, category, dietaryTags } = req.query
+
+    const filter = {
+      status: 'Published'
+    }
+
+    if (typeof title === 'string' && title.trim()) {
+      const safeTitle = title.trim().replace(
+        /[.*+?^${}()|[\]\\]/g, '\\$&'
+      )
+
+      filter.title = {
+        $regex: safeTitle,
+        $options: 'i'
+      }
+    }
+
+    if (typeof category === 'string' && category.trim()) {
+      filter.category = category.trim()
+    }
+
+    if (typeof dietaryTags === 'string' && dietaryTags.trim()) {
+      filter.dietaryTags = {
+        $all: dietaryTags.split(',').map(tag => tag.trim())
+      }
+    }
+
+    const recipes = await Recipe.find(filter)
+      .sort({ createdAt: -1 })
+
+    res.status(200).json(recipes)
+  } catch (error) {
+    res.status(500).json({
+      message: 'Failed to search recipes'
+    })
+  }
+}
