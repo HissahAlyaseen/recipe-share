@@ -6,13 +6,15 @@ import {
   createRecipe,
   updateRecipe,
   deleteRecipe,
-  searchRecipes
+  searchRecipes,
+  getRecipeSubstitutions
 } from '../controllers/recipeController.js'
 
 const router = express.Router()
 
 router.get('/', getAllRecipes)
 router.get('/search', searchRecipes)
+router.get('/:id/substitutions', getRecipeSubstitutions)
 router.get('/:id', getRecipeById)
 router.post('/', createRecipe)
 router.put('/:id', updateRecipe)

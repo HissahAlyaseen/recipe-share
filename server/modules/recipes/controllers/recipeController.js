@@ -1,5 +1,5 @@
 import Recipe from '../models/Recipe.js'
-
+import { ingredientSubstitutions } from '../data/ingredientSubstitutions.js'
 // Get all published recipes
 export const getAllRecipes = async (req, res) => {
   try {
@@ -211,6 +211,51 @@ export const searchRecipes = async (req, res) => {
   } catch (error) {
     res.status(500).json({
       message: 'Failed to search recipes'
+    })
+  }
+}
+// Get ingredient substitutions for a recipe
+export const getRecipeSubstitutions = async (req, res) => {
+  try {
+    const recipe = await Recipe.findOne({
+      _id: req.params.id,
+      status: 'Published'
+    })
+
+    if (!recipe) {
+      return res.status(404).json({
+        message: 'Recipe not found'
+      })
+    }
+
+    const ingredients = recipe.ingredientItems.length > 0
+      ? recipe.ingredientItems.map(item => item.name)
+      : recipe.ingredients
+
+    const suggestions = ingredients.flatMap(name => {
+      if (!name?.trim()) return []
+
+      const matchedKey = Object.keys(ingredientSubstitutions)
+        .find(key => key.toLowerCase() === name.trim().toLowerCase())
+
+      if (!matchedKey) return []
+
+      return [{
+        ingredient: name,
+        alternatives: ingredientSubstitutions[matchedKey]
+      }]
+    })
+
+    res.status(200).json(suggestions)
+  } catch (error) {
+    if (error.name === 'CastError') {
+      return res.status(400).json({
+        message: 'Invalid recipe ID'
+      })
+    }
+
+    res.status(500).json({
+      message: 'Failed to retrieve substitutions'
     })
   }
 }
