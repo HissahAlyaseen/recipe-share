@@ -1,5 +1,6 @@
 import express from 'express'
-
+import { validateRecipe } from '../validators/recipeValidator.js'
+import { validateCustomization } from '../validators/customizationValidator.js'
 import {
   getAllRecipes,
   getRecipeById,
@@ -21,10 +22,10 @@ router.get('/', getAllRecipes)
 router.get('/search', searchRecipes)
 router.get('/:id/substitutions', getRecipeSubstitutions)
 router.get('/:id', getRecipeById)
-router.post('/', createRecipe)
-router.put('/:id', updateRecipe)
+router.post('/', validateRecipe, createRecipe)
+router.put('/:id', validateRecipe, updateRecipe)
 router.delete('/:id', deleteRecipe)
-router.post('/:id/customizations', saveCustomization)
+router.post('/:id/customizations', validateCustomization, saveCustomization)
 router.get('/:id/customizations', getCustomization)
 router.delete('/:id/customizations', deleteCustomization)
 
