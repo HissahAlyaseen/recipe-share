@@ -2,6 +2,8 @@ import { useState, useEffect, useRef } from 'react'
 import { AuthContext } from './authContextDef'
 import { STORAGE_KEYS } from '../services/storageKeys'
 import { profileStorage, toSharedUserModel } from '../services/profileStorage'
+import { authApi, tokenStorage } from '../services/authApi'
+import { userApi } from '../services/userApi'
 
 const SAMPLE_USERS = {
   'user-1': {
@@ -48,14 +50,37 @@ function loadInitialUser() {
   }
 }
 
+// Turns the user returned by the API into the shape the pages use, and keeps
+// a local copy in profileStorage so the name shows at once after a refresh.
+function fromServerUser(serverUser) {
+  const id = String(serverUser.id || serverUser._id)
+  const fields = {
+    name: serverUser.name || '',
+    email: serverUser.email || '',
+    username: serverUser.username || '',
+    avatar: serverUser.avatar || '',
+    dietPreferences: serverUser.dietPreferences || [],
+    allergensToAvoid: serverUser.allergensToAvoid || [],
+    customDietaryRestrictions: serverUser.customDietaryRestrictions || []
+  }
+  const seed = { id, ...fields, role: serverUser.role, status: serverUser.status }
+  return profileStorage.updateProfile(id, fields, seed)
+}
+
 /**
- * Auth Provider connected to the shared user data model and profileStorage persistence.
- * Exposes { user, isAuthenticated, updateUser, switchUser } so user identity and dietary
- * preferences stay synchronized across components and survive browser refreshes.
+ * Auth Provider connected to the back-end API and the shared user data model.
+ * Exposes { user, token, isAuthenticated, isRestoringSession, login, register,
+ * logout, saveProfile, savePreferences, updateUser, switchUser }.
+ * - login() stores the JWT; other features send it as "Authorization: Bearer <token>".
+ * - On page load a saved token is checked with GET /api/auth/me.
+ * - Without a token the sample user from profileStorage is used, as before.
  */
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(loadInitialUser)
+  const [token, setToken] = useState(() => tokenStorage.get())
+  const [isRestoringSession, setIsRestoringSession] = useState(() => Boolean(tokenStorage.get()))
   const userRef = useRef(user)
+  const initialTokenRef = useRef(token)
 
   useEffect(() => {
     userRef.current = user
@@ -106,11 +131,86 @@ export function AuthProvider({ children }) {
     return nextUser
   }
 
+  const applyUser = (nextUser) => {
+    userRef.current = nextUser
+    setUser(nextUser)
+    return nextUser
+  }
+
+  const logout = () => {
+    tokenStorage.clear()
+    setToken(null)
+    switchUser(null)
+  }
+
+  const login = async (email, password) => {
+    const result = await authApi.login({ email, password })
+    tokenStorage.set(result.token)
+    setToken(result.token)
+    return applyUser(fromServerUser(result.user))
+  }
+
+  // Profile and preference changes go to the API when the user logged in with
+  // a token; the sample user (no token) is still saved only in localStorage.
+  // On an error nothing is changed locally; the page shows the API message.
+  const saveToServer = async (request, changes) => {
+    if (!userRef.current?.id) throw new Error('No user is logged in.')
+    if (!token) return updateUser(changes)
+    return applyUser(fromServerUser(await request(token, changes)))
+  }
+
+  const saveProfile = (fields) => saveToServer(userApi.updateProfile, fields)
+  const savePreferences = (preferences) => saveToServer(userApi.updatePreferences, preferences)
+
+  // Creates the account only; the sign-up page then sends the user to log in.
+  const register = ({ name, email, password }) =>
+    authApi.register({ name, email, password }).then((result) => result.user)
+
+  // Check a token saved by an earlier visit. An expired or rejected token logs
+  // the user out; a network error keeps the saved user so the app still opens.
+  useEffect(() => {
+    const savedToken = initialTokenRef.current
+    if (!savedToken) return undefined
+    let cancelled = false
+
+    authApi
+      .me(savedToken)
+      .then((serverUser) => {
+        if (!cancelled && tokenStorage.get() === savedToken) {
+          applyUser(fromServerUser(serverUser))
+        }
+      })
+      .catch((err) => {
+        if (cancelled) return
+        if (err.status === 401 || err.status === 403 || err.status === 404) {
+          if (tokenStorage.get() === savedToken) logout()
+        } else {
+          console.error('Could not check the saved login:', err)
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setIsRestoringSession(false)
+      })
+
+    return () => {
+      cancelled = true
+    }
+    // Runs once on page load; applyUser and logout only use refs and setters.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   return (
     <AuthContext.Provider
       value={{
         user,
+        token,
         isAuthenticated: !!user,
+        isRestoringSession,
+        login,
+        register,
+        logout,
+        saveProfile,
+        savePreferences,
         updateUser,
         switchUser
       }}

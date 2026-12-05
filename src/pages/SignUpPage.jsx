@@ -1,10 +1,13 @@
 
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { useAuth } from '../hooks/useAuth'
 import './SignUpPage.css'
 
 function SignUpPage() {
   const navigate = useNavigate()
+  const { register } = useAuth()
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
@@ -14,7 +17,7 @@ function SignUpPage() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [errors, setErrors] = useState({})
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault()
 
     const newErrors = {}
@@ -45,8 +48,17 @@ function SignUpPage() {
       return
     }
 
-    // Frontend prototype only — no actual account is created
-    alert('Demo sign-up completed! Please log in to continue.')
+    // POST /api/auth/register, then the user logs in as before
+    setIsSubmitting(true)
+    try {
+      await register({ name: name.trim(), email: email.trim(), password })
+    } catch (err) {
+      setErrors(err.status === 409 ? { email: err.message } : { form: err.message })
+      setIsSubmitting(false)
+      return
+    }
+
+    alert('Account created! Please log in to continue.')
     navigate('/login')
   }
 
@@ -129,7 +141,11 @@ function SignUpPage() {
             <p className="signup-error" role="alert">{errors.confirmPassword}</p>
           )}
 
-          <button type="submit">Sign up</button>
+          {errors.form && (
+            <p className="signup-error" role="alert">{errors.form}</p>
+          )}
+
+          <button type="submit" disabled={isSubmitting}>Sign up</button>
         </form>
 
         <p>

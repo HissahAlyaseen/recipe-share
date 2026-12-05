@@ -1,17 +1,20 @@
 
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { useAuth } from '../hooks/useAuth'
 import './LoginPage.css'
 
 function LoginPage() {
   const navigate = useNavigate()
+  const { login } = useAuth()
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [errors, setErrors] = useState({})
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault()
 
     const newErrors = {}
@@ -34,8 +37,15 @@ function LoginPage() {
       return
     }
 
-    // Frontend prototype only — no real authentication
-    navigate('/home')
+    // POST /api/auth/login; the token is kept by AuthContext
+    setIsSubmitting(true)
+    try {
+      await login(email.trim(), password)
+      navigate('/home')
+    } catch (err) {
+      setErrors({ form: err.message })
+      setIsSubmitting(false)
+    }
   }
 
   return (
@@ -96,7 +106,13 @@ function LoginPage() {
             Forgot password?
           </Link>
 
-          <button type="submit">Log in</button>
+          {errors.form && (
+            <p className="login-error" role="alert">
+              {errors.form}
+            </p>
+          )}
+
+          <button type="submit" disabled={isSubmitting}>Log in</button>
         </form>
 
         <div className="signup-section">
