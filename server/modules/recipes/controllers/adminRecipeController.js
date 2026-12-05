@@ -1,3 +1,4 @@
+import { removeRecipeFromUserData } from '../../auth-users/utils/recipeCleanup.js'
 import { removeRecipeInteractions } from '../../interactions/recipeCleanup.js'
 import Recipe from '../models/Recipe.js'
 import RecipeCustomization from '../models/RecipeCustomization.js'
@@ -103,6 +104,7 @@ export const adminDeleteRecipe = async (req, res) => {
 
     await RecipeCustomization.deleteMany({ recipeId: recipe._id })
     await removeRecipeInteractions(recipe._id)
+    await removeRecipeFromUserData(recipe._id)
 
     res.status(200).json({
       message: 'Recipe deleted successfully'
