@@ -138,6 +138,14 @@ The login, sign-up, profile and Personal Cookbook pages use this API:
 | Profile | name, email and dietary preferences are saved with `PUT /api/users/profile` and `PUT /api/users/preferences` |
 | Personal Cookbook, bookmark icon | bookmarks and cookbooks are loaded at login and every change is sent to `/api/bookmarks` and `/api/cookbooks` |
 | Log out (profile page) | removes the token |
+| Admin login | `POST /api/auth/login`; only accounts with the `admin` role get in. The admin token is saved apart from the normal login |
+| Admin, Manage Users | the list comes from `GET /api/admin/users`; Suspend / Reactivate use `PATCH /api/admin/users/:id/status` |
+
+To open the admin pages with the API running, create the admin account
+first (step 3, `npm run seed:admin`) and log in at `/admin/login` with
+the `ADMIN_EMAIL` and `ADMIN_PASSWORD` from your `.env`. The old demo
+login (`admin@recipeshare.com` / `admin123`) only works while the API is
+not reachable, and then the admin pages show the sample users.
 
 Front-end code that calls a protected route can get the token from
 `useAuth()`:
@@ -166,6 +174,7 @@ src/
     savedRecipesApi.js           bookmark and cookbook requests
     savedRecipesSync.js          loads bookmarks/cookbooks at login and sends every change
     savedRecipeCards.js          card data of saved recipes that come from the API
+    adminUsersApi.js             admin login, user list, suspend/reactivate
   utils/recipeIds.js             compares sample recipe ids (numbers) and MongoDB ids
 ```
 
