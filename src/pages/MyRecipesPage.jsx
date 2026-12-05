@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
-import { useStorageSync } from '../hooks/useStorageSync'
-import { recipeStorage, RECIPES_UPDATED_EVENT } from '../services/recipeStorage'
+import { useRecipes } from '../hooks/useRecipes'
+import { recipeApi } from '../services/recipeApi'
 import Modal from '../components/common/Modal'
 import Toast from '../components/common/Toast'
 import Header from '../components/common/Header'
@@ -12,18 +12,16 @@ import './MyRecipesPage.css'
 export default function MyRecipesPage() {
   const navigate = useNavigate()
   const location = useLocation()
-  const { user, isAuthenticated } = useAuth()
+  const { user, isAuthenticated, token } = useAuth()
   const activeUserId = isAuthenticated === false ? null : user?.id || null
 
-  // Initialize recipes directly from storage
-  const [recipes, setRecipes] = useState(() => {
-    return activeUserId ? recipeStorage.getByAuthor(activeUserId) : []
-  })
-  const [prevUserId, setPrevUserId] = useState(activeUserId)
-  if (prevUserId !== activeUserId) {
-    setPrevUserId(activeUserId)
-    setRecipes(activeUserId ? recipeStorage.getByAuthor(activeUserId) : [])
-  }
+  const { recipes: allRecipes, loading, error } = useRecipes()
+  const [deletedIds, setDeletedIds] = useState([])
+  const recipes = allRecipes.filter(r =>
+    activeUserId &&
+    String(r.authorId) === String(activeUserId) &&
+    !deletedIds.includes(r.id)
+  )
 
   const [searchTerm, setSearchTerm] = useState('')
   const [sortBy, setSortBy] = useState('recent') // 'recent' | 'title' | 'time'
@@ -42,12 +40,6 @@ export default function MyRecipesPage() {
   // Delete modal state
   const [recipeToDelete, setRecipeToDelete] = useState(null)
   const [isDeleting, setIsDeleting] = useState(false)
-
-  const refreshRecipes = () => {
-    setRecipes(activeUserId ? recipeStorage.getByAuthor(activeUserId) : [])
-  }
-
-  useStorageSync([RECIPES_UPDATED_EVENT], refreshRecipes)
 
   // Filter and sort recipes
   const filteredRecipes = recipes
@@ -69,7 +61,7 @@ export default function MyRecipesPage() {
     })
 
   // Delete handler
-  const handleConfirmDelete = () => {
+  const handleConfirmDelete = async () => {
     if (!recipeToDelete) return
     if (!activeUserId) {
       setToast({
@@ -81,13 +73,13 @@ export default function MyRecipesPage() {
     setIsDeleting(true)
 
     try {
-      recipeStorage.delete(recipeToDelete.id, activeUserId)
+      await recipeApi.delete(recipeToDelete.id, token)
+      setDeletedIds(prev => [...prev, recipeToDelete.id])
       setToast({
         type: 'success',
         message: `"${recipeToDelete.title}" has been deleted.`
       })
       setRecipeToDelete(null)
-      refreshRecipes()
     } catch (err) {
       console.error('Failed to delete recipe:', err)
       setToast({

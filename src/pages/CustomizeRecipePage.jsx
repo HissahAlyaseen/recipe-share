@@ -1,8 +1,9 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { useStorageSync } from '../hooks/useStorageSync'
-import { recipeStorage, RECIPES_UPDATED_EVENT } from '../services/recipeStorage'
+import { recipeApi } from '../services/recipeApi'
+import { useRecipe } from '../hooks/useRecipes'
 import { cookbookStorage, COOKBOOK_UPDATED_EVENT } from '../services/cookbookStorage'
 import Header from '../components/common/Header'
 import BottomNav from '../components/common/BottomNav'
@@ -65,23 +66,31 @@ function getInitialFormState(recipe, existingCust, collections) {
 export default function CustomizeRecipePage() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const { user, isAuthenticated } = useAuth()
+  const { user, isAuthenticated, token } = useAuth()
   const activeUserId = isAuthenticated === false ? null : user?.id || null
 
-  const storageRevision = useStorageSync([RECIPES_UPDATED_EVENT, COOKBOOK_UPDATED_EVENT])
+  const storageRevision = useStorageSync([COOKBOOK_UPDATED_EVENT])
 
-  const recipe = useMemo(() => {
-    void storageRevision
-    return recipeStorage.getById(id)
-  }, [id, storageRevision])
+  const { recipe, loading } = useRecipe(id)
   const collections = useMemo(() => {
     void storageRevision
     return activeUserId ? cookbookStorage.getUserCollections(activeUserId) : []
   }, [activeUserId, storageRevision])
-  const existingCustomization = useMemo(() => {
-    void storageRevision
-    return activeUserId && recipe ? cookbookStorage.getCustomization(activeUserId, recipe.id) : null
-  }, [activeUserId, recipe, storageRevision])
+  const [existingCustomization, setExistingCustomization] = useState(null)
+
+  useEffect(() => {
+    setExistingCustomization(null)
+    if (!token || !recipe?.id) return
+    let active = true
+    recipeApi.getCustomization(recipe.id, token)
+      .then(data => {
+        if (active) setExistingCustomization(data)
+      })
+      .catch(err => {
+        if (active) setError(err.message)
+      })
+    return () => { active = false }
+  }, [token, recipe?.id])
 
   const initial = useMemo(
     () => getInitialFormState(recipe, existingCustomization, collections),
@@ -130,6 +139,8 @@ export default function CustomizeRecipePage() {
     setSelectedCollectionId(initial.selectedCollectionId)
     setError('')
   }
+
+  if (loading) return <p>Loading recipe...</p>
 
   if (!recipe) {
     return (
@@ -266,9 +277,10 @@ export default function CustomizeRecipePage() {
     setError('')
   }
 
-  const handleConfirmResetCustomization = () => {
+  const handleConfirmResetCustomization = async () => {
     try {
-      cookbookStorage.resetCustomization(activeUserId, recipe.id)
+      await recipeApi.resetCustomization(recipe.id, token)
+      setExistingCustomization(null)
       handleReset()
       setSavedSuccessData(null)
       setIsResetModalOpen(false)
@@ -281,7 +293,7 @@ export default function CustomizeRecipePage() {
     }
   }
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
 
     // Merge active draft swap into substitutions list cleanly
@@ -348,7 +360,8 @@ export default function CustomizeRecipePage() {
     }
 
     try {
-      cookbookStorage.saveCustomization(activeUserId, recipe.id, customizationData)
+      const saved = await recipeApi.saveCustomization(recipe.id, customizationData, token)
+      setExistingCustomization(saved)
       setSavedSuccessData({
         recipeTitle: recipe.title,
         customServings: servingsNum,
