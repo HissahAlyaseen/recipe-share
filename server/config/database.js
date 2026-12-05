@@ -1,12 +1,15 @@
 import mongoose from 'mongoose'
 
-const connectDB = async () => {
-  if (!process.env.MONGODB_URI) {
-    throw new Error('MONGODB_URI is missing')
+export const connectDatabase = async (uri = process.env.MONGODB_URI) => {
+  if (!uri) {
+    throw new Error('MONGODB_URI is missing. Copy .env.example to .env and fill it in.')
   }
 
-  await mongoose.connect(process.env.MONGODB_URI)
-  console.log('MongoDB connected successfully')
+  await mongoose.connect(uri)
+  console.log(`MongoDB connected (${mongoose.connection.name})`)
 }
 
-export default connectDB
+export const disconnectDatabase = () => mongoose.disconnect()
+
+// server/middleware/server.js imports the default export
+export default connectDatabase
