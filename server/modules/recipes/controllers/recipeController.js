@@ -1,5 +1,6 @@
 import Recipe from '../models/Recipe.js'
 import { ingredientSubstitutions } from '../data/ingredientSubstitutions.js'
+import RecipeCustomization from '../models/RecipeCustomization.js'
 // Get all published recipes
 export const getAllRecipes = async (req, res) => {
   try {
@@ -123,7 +124,7 @@ export const updateRecipe = async (req, res) => {
     res.status(200).json(recipe)
   } catch (error) {
     if (error.name === 'ValidationError' ||
-        error.name === 'CastError') {
+      error.name === 'CastError') {
       return res.status(400).json({
         message: error.message
       })
@@ -158,6 +159,7 @@ export const deleteRecipe = async (req, res) => {
     }
 
     await recipe.deleteOne()
+    await RecipeCustomization.deleteMany({ recipeId: recipe._id })
 
     res.status(200).json({
       message: 'Recipe deleted successfully'

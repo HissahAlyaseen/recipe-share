@@ -1,5 +1,5 @@
 import Recipe from '../models/Recipe.js'
-
+import RecipeCustomization from '../models/RecipeCustomization.js'
 // Get all recipes for admin
 export const getAdminRecipes = async (req, res) => {
   try {
@@ -99,6 +99,8 @@ export const adminDeleteRecipe = async (req, res) => {
         message: 'Recipe not found'
       })
     }
+
+    await RecipeCustomization.deleteMany({ recipeId: recipe._id })
 
     res.status(200).json({
       message: 'Recipe deleted successfully'
