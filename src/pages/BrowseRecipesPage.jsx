@@ -1,8 +1,7 @@
 import { useState, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
-import { useStorageSync } from '../hooks/useStorageSync'
-import { recipeStorage, RECIPES_UPDATED_EVENT } from '../services/recipeStorage'
+import { useRecipes } from '../hooks/useRecipes'
 import {
   profileStorage,
   extractPreferences,
@@ -18,27 +17,8 @@ export default function BrowseRecipesPage() {
   const { user, isAuthenticated } = useAuth()
   const activeUserId = isAuthenticated === false ? null : user?.id || null
 
- const [recipes, setRecipes] = useState(() => {
-  const all = recipeStorage.getAll()
+  const { recipes, loading, error } = useRecipes()
 
-  return all.filter(
-    (r) =>
-      !r.status ||
-      r.status.toLowerCase() === 'published'
-  )
-})
-
-  useStorageSync([RECIPES_UPDATED_EVENT], () => {
-  const all = recipeStorage.getAll()
-
-  setRecipes(
-    all.filter(
-      (r) =>
-        !r.status ||
-        r.status.toLowerCase() === 'published'
-    )
-  )
-})
   const [filterByPreferences, setFilterByPreferences] = useState(false)
 
   const userProfile = useMemo(() => {
@@ -61,6 +41,7 @@ export default function BrowseRecipesPage() {
   const communityRecipes = activeUserId
     ? visibleRecipes.filter((r) => String(r.authorId) !== String(activeUserId))
     : visibleRecipes
+
   const ownRecipes = activeUserId
     ? visibleRecipes.filter((r) => String(r.authorId) === String(activeUserId))
     : []
@@ -84,6 +65,14 @@ export default function BrowseRecipesPage() {
             </p>
           </header>
 
+          {loading && (
+            <p role="status">Loading recipes...</p>
+          )}
+
+          {error && (
+            <p role="alert">{error}</p>
+          )}
+
           {activeUserId && hasPrefs && (
             <div className="browse-preferences-bar" role="region" aria-label="Dietary preference filter">
               <div className="browse-prefs-info">
@@ -93,17 +82,20 @@ export default function BrowseRecipesPage() {
                     Edit preferences
                   </Link>
                 </div>
+
                 <div className="browse-prefs-chips">
                   {userPrefs.dietPreferences.map((diet) => (
                     <span key={diet} className="browse-pref-chip">
                       {diet}
                     </span>
                   ))}
+
                   {userPrefs.allergensToAvoid.map((allergen) => (
                     <span key={allergen} className="browse-pref-chip avoid">
                       No {allergen.toLowerCase()}
                     </span>
                   ))}
+
                   {userPrefs.customDietaryRestrictions.map((restriction) => (
                     <span key={`custom-${restriction}`} className="browse-pref-chip custom">
                       {restriction}
@@ -159,18 +151,20 @@ export default function BrowseRecipesPage() {
             </section>
           )}
 
-          {visibleRecipes.length === 0 && (
+          {!loading && !error && visibleRecipes.length === 0 && (
             <div className="empty-browse-card">
               <p className="empty-browse-title">
                 {filterByPreferences
                   ? 'No recipes match all of your active preferences'
                   : 'No recipes available yet'}
               </p>
+
               <p className="empty-browse-desc">
                 {filterByPreferences
                   ? 'Try adjusting your dietary preferences or show all community recipes.'
                   : 'Check back soon or create a new recipe to share with the community.'}
               </p>
+
               {filterByPreferences ? (
                 <button
                   type="button"
