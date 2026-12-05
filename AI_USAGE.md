@@ -37,3 +37,13 @@ Assisted-by: Google Gemini (Gemini 3.8 Flash)
 | C10 | Jomanah Alshammary | Google Gemini / Google Antigravity (Gemini 3.8 Flash) | 2026-11-12 | Responsive layout fixes and overflow prevention across mobile and desktop | `CookbookPage.css`, `MyRecipesPage.css`, `ProfilePage.css`, `BottomNav.css`, `Header.css` |
 | C11 | Jomanah Alshammary | Google Gemini / Google Antigravity (Gemini 3.8 Flash) | 2026-11-12 | Typography scale refinement, Inter font weight imports, and Save to Cookbook modal single-selection radio | `index.html`, `src/index.css`, `SaveToCookbookModal.jsx`, `CookbookModals.css` |
 | C12 | Jomanah Alshammary | Google Gemini / Google Antigravity (Gemini 3.8 Flash) | 2026-11-12 | Generated reusable storage service modules for client-side persistence and cross-tab storage events | `recipeStorage.js`, `cookbookStorage.js`, `bookmarkStorage.js`, `profileStorage.js`, `storageKeys.js` |
+
+
+## Phase 5 – Back-End
+
+| Log ID | Member | Tool (model) | Date | Purpose | Files affected |
+|--------|--------|--------------|------|---------|----------------|
+| C03 | Hissah Alyaseen | ChatGPT (GPT-6.2) | 2026-12-05 | Backend implementation guidance, debugging, API testing, validation, documentation, and GitHub support | `server/modules/recipes/` |
+| A10 | Hissah Alyaseen | ChatGPT (GPT-6.2) | 2026-12-05 | AI-assisted implementation of recipe models, CRUD APIs, ownership checks, search and filtering, ingredient substitutions, personal customizations, admin APIs, and input validation | `server/modules/recipes/models/`, `server/modules/recipes/controllers/`, `server/modules/recipes/routes/`, `server/modules/recipes/data/`, `server/modules/recipes/validators/` |
+| A11 | Hissah Alyaseen | ChatGPT (GPT-6.2) | 2026-12-05 | Independent API testing using cURL, mock authentication, and MongoDB Memory Server, including debugging and customization cleanup | `server/modules/recipes/controllers/` |
+| A12 | Hissah Alyaseen | ChatGPT (GPT-6.2) | 2026-12-05 | API documentation, testing results, and integration notes | `server/modules/recipes/README.md` |
