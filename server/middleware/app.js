@@ -3,6 +3,7 @@ import cors from 'cors'
 import recipeRoutes from '../modules/recipes/routes/recipeRoutes.js'
 
 const app = express()
+app.disable('x-powered-by')
 app.use(cors({
     origin: process.env.CLIENT_URL || 'http://localhost:5173'
 }))
