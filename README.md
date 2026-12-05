@@ -127,6 +127,10 @@ A Postman collection for these endpoints is in
 Import it, set `baseUrl` to `http://localhost:5002/api`, and run the
 whole collection.
 
+### Recipe Management API
+
+Recipe CRUD, search, ingredient substitutions, customization, and admin recipe APIs are documented in [Recipe API Documentation](server/modules/recipes/README.md).
+
 ## AI Usage
 
 The AI tools used in each phase are listed in [AI_USAGE.md](AI_USAGE.md).
