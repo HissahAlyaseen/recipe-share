@@ -4,7 +4,9 @@ import { useAuth } from '../hooks/useAuth'
 import { useStorageSync } from '../hooks/useStorageSync'
 import { cookbookStorage, COOKBOOK_UPDATED_EVENT } from '../services/cookbookStorage'
 import { bookmarkStorage, BOOKMARKS_UPDATED_EVENT } from '../services/bookmarkStorage'
-import { recipeStorage, RECIPES_UPDATED_EVENT } from '../services/recipeStorage'
+import { RECIPES_UPDATED_EVENT } from '../services/recipeStorage'
+import { findSavedRecipe } from '../services/savedRecipeCards'
+import { toRecipeId, isSameRecipeId } from '../utils/recipeIds'
 import Header from '../components/common/Header'
 import BottomNav from '../components/common/BottomNav'
 import Toast from '../components/common/Toast'
@@ -73,7 +75,7 @@ export default function CookbookPage() {
   )
 
   const getRecipeCustomization = (recipeId) => {
-    return customizations.find((c) => Number(c.recipeId) === Number(recipeId)) || null
+    return customizations.find((c) => isSameRecipeId(c.recipeId, recipeId)) || null
   }
 
   // Keep toast visible even when unbookmarking removes the card from view
@@ -97,7 +99,7 @@ export default function CookbookPage() {
   const allSavedRecipes = useMemo(() => {
     void storageRevision
     return savedRecipeIds
-      .map((id) => recipeStorage.getById(id))
+      .map((id) => findSavedRecipe(id))
       .filter(Boolean)
   }, [savedRecipeIds, storageRevision])
 
@@ -105,14 +107,14 @@ export default function CookbookPage() {
   const displayedRecipes = useMemo(() => {
     const savedAtById = new Map()
     bookmarks.forEach((bm) => {
-      savedAtById.set(Number(bm.recipeId), Date.parse(bm.createdAt || '') || 0)
+      savedAtById.set(toRecipeId(bm.recipeId), Date.parse(bm.createdAt || '') || 0)
     })
 
     let list
     if (currentCollection) {
       // Show recipes in current collection
       list = (currentCollection.recipeIds || [])
-        .map((id) => recipeStorage.getById(id))
+        .map((id) => findSavedRecipe(id))
         .filter(Boolean)
     } else {
       list = [...allSavedRecipes]
@@ -137,8 +139,8 @@ export default function CookbookPage() {
       if (sortBy === 'time') {
         return (Number(a.cookingTime) || 0) - (Number(b.cookingTime) || 0)
       }
-      const aTime = savedAtById.get(Number(a.id)) ?? (Date.parse(a.createdAt || '') || 0)
-      const bTime = savedAtById.get(Number(b.id)) ?? (Date.parse(b.createdAt || '') || 0)
+      const aTime = savedAtById.get(toRecipeId(a.id)) ?? (Date.parse(a.createdAt || '') || 0)
+      const bTime = savedAtById.get(toRecipeId(b.id)) ?? (Date.parse(b.createdAt || '') || 0)
       return bTime - aTime
     })
 
@@ -151,7 +153,7 @@ export default function CookbookPage() {
   // Map helper to find which collection(s) a recipe belongs to
   const getRecipeCollectionNames = (recipeId) => {
     return collections
-      .filter((col) => col.recipeIds?.includes(Number(recipeId)))
+      .filter((col) => col.recipeIds?.some((id) => isSameRecipeId(id, recipeId)))
       .map((col) => col.name)
   }
 
@@ -206,7 +208,7 @@ export default function CookbookPage() {
 
   const handleRemoveFromCollection = (recipeId, colId) => {
     const col = collections.find((c) => String(c.id) === String(colId))
-    const recipe = recipeStorage.getById(recipeId)
+    const recipe = findSavedRecipe(recipeId)
     try {
       cookbookStorage.removeRecipeFromCollection(userId, colId, recipeId)
       refreshCookbook()
@@ -220,7 +222,7 @@ export default function CookbookPage() {
   }
 
   const handleUnsaveEntirely = (recipeId) => {
-    const recipe = recipeStorage.getById(recipeId)
+    const recipe = findSavedRecipe(recipeId)
     const hadCustomization = Boolean(getRecipeCustomization(recipeId))
     try {
       cookbookStorage.unsaveRecipe(userId, recipeId)
@@ -237,7 +239,7 @@ export default function CookbookPage() {
   }
 
   const handleAssignToCollection = (recipeId, targetColIds) => {
-    const recipe = recipeStorage.getById(recipeId)
+    const recipe = findSavedRecipe(recipeId)
     const idList = Array.isArray(targetColIds)
       ? targetColIds
       : targetColIds

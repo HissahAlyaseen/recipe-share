@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import Modal from '../common/Modal'
+import { isSameRecipeId } from '../../utils/recipeIds'
 import './CookbookModals.css'
 
 export default function AddRecipesToCollectionModal({
@@ -13,9 +14,11 @@ export default function AddRecipesToCollectionModal({
 
   if (!collection) return null
 
-  const existingIds = (collection.recipeIds || []).map((id) => Number(id))
+  const existingIds = collection.recipeIds || []
   // Filter candidates: recipes saved by the user that are NOT yet in this collection
-  const candidateRecipes = allSavedRecipes.filter((r) => !existingIds.includes(Number(r.id)))
+  const candidateRecipes = allSavedRecipes.filter(
+    (r) => !existingIds.some((id) => isSameRecipeId(id, r.id))
+  )
 
   const handleToggle = (id) => {
     setSelectedIds((prev) =>

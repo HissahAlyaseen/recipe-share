@@ -85,6 +85,7 @@ export default function CreateCookbookModal({ isOpen, onClose, onCreate, existin
             className="cookbook-textarea"
             placeholder="Recipes for relaxed weekends."
             rows={3}
+            maxLength={200}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
           />
