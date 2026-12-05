@@ -216,23 +216,28 @@ and MongoDB Memory Server.
 | Remove customizations after owner deletion | Passed |
 | Remove customizations after admin deletion | Passed |
 
+## Integrated Backend Testing
+
+The recipe module was also tested using the shared Express application, MongoDB Memory Server, and real JWT authentication.
+
+| Integration Test | Result |
+| --- | --- |
+| Shared database connection | Passed |
+| User registration and login | Passed |
+| Recipe CRUD with JWT | Passed |
+| Search and ingredient substitutions | Passed |
+| Personal customization operations | Passed |
+| Input validation and access control | Passed |
+| Admin listing and visibility management | Passed |
+| Admin recipe deletion | Passed |
+| Bookmark and cookbook cleanup after owner deletion | Passed |
+| Bookmark and cookbook cleanup after admin deletion | Passed |
+
+Bookmark and cookbook references were checked directly in MongoDB before and after deletion.
+
 ## Integration Notes
 
-The module was tested with temporary mock authentication
-and an isolated MongoDB database.
+The recipe routes are registered in the shared Express application and use shared authentication and database connections.
 
-Production integration requires:
-
-- Connecting the shared authentication middleware.
-- Registering the routes in the shared Express application.
-- Connecting the shared MongoDB database.
-- Integrating the frontend with the API endpoints.
-- Coordinating related data cleanup with other modules.
-- Integrating personal customizations with cookbook collections.
-- Verifying frontend compatibility and user customization listing.
-
-Recipe deletion and customization cleanup currently use
-separate database operations rather than an atomic transaction.
-
-The temporary testing environment is not part of the
-production backend.
+Recipe deletion includes interactions, bookmarks, and cookbook cleanup.
+Cleanup operations are not atomic. Frontend integration and deployment belong to Phase 6.
