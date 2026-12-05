@@ -7,6 +7,8 @@ import { authenticate } from './middleware/auth.js'
 import authRoutes from './modules/auth-users/routes/authRoutes.js'
 import userRoutes from './modules/auth-users/routes/userRoutes.js'
 import adminUserRoutes from './modules/auth-users/routes/adminUserRoutes.js'
+import bookmarkRoutes from './modules/auth-users/routes/bookmarkRoutes.js'
+import cookbookRoutes from './modules/auth-users/routes/cookbookRoutes.js'
 
 // Member 2: recipes
 import recipeRoutes from './modules/recipes/routes/recipeRoutes.js'
@@ -34,6 +36,8 @@ app.use('/api', authenticate)
 
 app.use('/api/auth', authRoutes)
 app.use('/api/users', userRoutes)
+app.use('/api/bookmarks', bookmarkRoutes)
+app.use('/api/cookbooks', cookbookRoutes)
 
 // The recipe router has to come before the interaction router:
 // /api/recipes/:recipeId would otherwise also catch /api/recipes/search.
