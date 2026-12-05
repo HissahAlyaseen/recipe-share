@@ -2,6 +2,10 @@ import Bookmark from '../models/Bookmark.js'
 import Recipe from '../../recipes/models/Recipe.js'
 import { isObjectId } from '../validators/idValidator.js'
 import { RECIPE_CARD_FIELDS, PUBLISHED_ONLY } from '../utils/recipeSummary.js'
+import {
+  removeFromUserCookbooks,
+  getCookbookIdsByRecipe
+} from '../utils/savedRecipes.js'
 
 const populateRecipe = query =>
   query.populate({
@@ -10,16 +14,24 @@ const populateRecipe = query =>
     match: PUBLISHED_ONLY
   })
 
-// Get the logged-in user's bookmarks, newest first
+// Get the logged-in user's bookmarks, newest first. Each bookmark also
+// lists the ids of the user's cookbooks that contain the recipe.
 // GET /api/bookmarks
 export const getBookmarks = async (req, res) => {
   try {
-    const bookmarks = await populateRecipe(
-      Bookmark.find({ userId: req.user.id }).sort({ createdAt: -1 })
-    )
+    const [bookmarks, cookbookIds] = await Promise.all([
+      populateRecipe(
+        Bookmark.find({ userId: req.user.id }).sort({ createdAt: -1 })
+      ),
+      getCookbookIdsByRecipe(req.user.id)
+    ])
 
-    // Recipes hidden by an admin or deleted come back as null
-    const visible = bookmarks.filter(bookmark => bookmark.recipeId)
+    const visible = bookmarks
+      .filter(bookmark => bookmark.recipeId)
+      .map(bookmark => ({
+        ...bookmark.toJSON(),
+        collectionIds: cookbookIds.get(String(bookmark.recipeId._id)) ?? []
+      }))
 
     res.status(200).json(visible)
   } catch (error) {
@@ -55,7 +67,7 @@ export const addBookmark = async (req, res) => {
   }
 }
 
-// Remove a bookmark
+// Remove a bookmark; the recipe also leaves the user's cookbooks
 // DELETE /api/bookmarks/:recipeId
 export const removeBookmark = async (req, res) => {
   try {
@@ -68,6 +80,8 @@ export const removeBookmark = async (req, res) => {
     if (deletedCount === 0) {
       return res.status(404).json({ message: 'Bookmark not found' })
     }
+
+    await removeFromUserCookbooks(req.user.id, recipeId)
 
     res.status(200).json({ message: 'Bookmark removed' })
   } catch (error) {

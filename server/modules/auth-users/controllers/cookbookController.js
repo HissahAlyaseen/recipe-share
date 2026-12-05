@@ -1,6 +1,7 @@
 import Cookbook from '../models/Cookbook.js'
 import Recipe from '../../recipes/models/Recipe.js'
 import { RECIPE_CARD_FIELDS, PUBLISHED_ONLY } from '../utils/recipeSummary.js'
+import { ensureBookmarked } from '../utils/savedRecipes.js'
 
 const CASE_INSENSITIVE = { locale: 'en', strength: 2 }
 const DUPLICATE_NAME = 'You already have a cookbook with this name'
@@ -138,7 +139,8 @@ export const deleteCookbook = async (req, res) => {
   }
 }
 
-// Add a recipe to a cookbook (adding it twice changes nothing)
+// Add a recipe to a cookbook (adding it twice changes nothing).
+// The recipe is bookmarked too if it was not already.
 // POST /api/cookbooks/:id/recipes/:recipeId
 export const addRecipeToCookbook = async (req, res) => {
   try {
@@ -153,6 +155,7 @@ export const addRecipeToCookbook = async (req, res) => {
 
     cookbook.recipeIds.addToSet(recipeId)
     await cookbook.save()
+    await ensureBookmarked(req.user.id, recipeId)
     await withRecipes(cookbook)
 
     res.status(200).json(cookbook)
