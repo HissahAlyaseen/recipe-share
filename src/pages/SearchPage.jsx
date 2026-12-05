@@ -1,26 +1,20 @@
-
 import { useState } from 'react'
 import { useSearchParams, Link } from 'react-router-dom'
+import { useRecipes } from '../hooks/useRecipes'
 
 import Header from '../components/common/Header'
 import BottomNav from '../components/common/BottomNav'
 import RecipeCard from '../components/common/RecipeCard'
 
-import { recipeStorage } from '../services/recipeStorage'
 import { matchesUserDietaryPreferences } from '../utils/dietaryUtils'
-
 import './SearchPage.css'
-import { useStorageSync } from '../hooks/useStorageSync'
-import { RECIPES_UPDATED_EVENT } from '../services/recipeStorage'
 
 function SearchPage() {
   const [searchParams] = useSearchParams()
   const query = searchParams.get('q') || ''
-  const [recipes, setRecipes] = useState(() => recipeStorage.getAll())
 
-    useStorageSync([RECIPES_UPDATED_EVENT], () => {
-    setRecipes(recipeStorage.getAll())
-    })
+  const { recipes, loading, error } = useRecipes()
+
   const [selectedDiets, setSelectedDiets] = useState([])
   const [selectedAllergens, setSelectedAllergens] = useState([])
 
@@ -40,34 +34,36 @@ function SearchPage() {
         : [...previous, diet]
     )
   }
-  const allergenOptions = [
-  'Peanuts',
-  'Tree Nuts',
-  'Milk',
-  'Eggs',
-  'Wheat',
-  'Soy',
-  'Fish',
-  'Shellfish',
-  'Sesame'
-]
 
-const toggleAllergen = (allergen) => {
-  setSelectedAllergens((previous) =>
-    previous.includes(allergen)
-      ? previous.filter((item) => item !== allergen)
-      : [...previous, allergen]
-  )
-}
-const clearAllFilters = () => {
-  setSelectedDiets([])
-  setSelectedAllergens([])
-}
+  const allergenOptions = [
+    'Peanuts',
+    'Tree Nuts',
+    'Milk',
+    'Eggs',
+    'Wheat',
+    'Soy',
+    'Fish',
+    'Shellfish',
+    'Sesame'
+  ]
+
+  const toggleAllergen = (allergen) => {
+    setSelectedAllergens((previous) =>
+      previous.includes(allergen)
+        ? previous.filter((item) => item !== allergen)
+        : [...previous, allergen]
+    )
+  }
+
+  const clearAllFilters = () => {
+    setSelectedDiets([])
+    setSelectedAllergens([])
+  }
+
   // Search by title, ingredients, and dietary preferences
   const searchResults = recipes.filter((recipe) => {
     const keyword = query.trim().toLowerCase()
 
-    // Hide draft recipes
     if (recipe.status?.toLowerCase() === 'draft') {
       return false
     }
@@ -89,14 +85,12 @@ const clearAllFilters = () => {
     const matchesSearch =
       !keyword || titleMatches || ingredientsMatch
 
-
-        const matchesDietAndAllergies =
-        matchesUserDietaryPreferences(recipe, {
-            dietPreferences: selectedDiets,
-            allergensToAvoid: selectedAllergens,
-            customDietaryRestrictions: []
-        })
-
+    const matchesDietAndAllergies =
+      matchesUserDietaryPreferences(recipe, {
+        dietPreferences: selectedDiets,
+        allergensToAvoid: selectedAllergens,
+        customDietaryRestrictions: []
+      })
 
     return matchesSearch && matchesDietAndAllergies
   })
@@ -134,42 +128,47 @@ const clearAllFilters = () => {
             ))}
           </div>
         </section>
-        
-{/* Allergy Filters */}
-<section className="allergy-filters">
-  <h2>Allergies to Avoid</h2>
-  <p>Select ingredients you want to avoid.</p>
 
-  <div className="allergy-options">
-    {allergenOptions.map((allergen) => (
-      <label key={allergen} className="allergy-option">
-        <input
-          type="checkbox"
-          checked={selectedAllergens.includes(allergen)}
-          onChange={() => toggleAllergen(allergen)}
-        />
-        <span>{allergen}</span>
-      </label>
-    ))}
-  </div>
-</section>
-    <div className="filter-actions">
-    <button
-        type="button"
-        onClick={clearAllFilters}
-        className="clear-filters-btn"
-        disabled={
-        selectedDiets.length === 0 &&
-        selectedAllergens.length === 0
-        }
-    >
-        Clear All Filters
-    </button>
-    
-    </div>
+        {/* Allergy Filters */}
+        <section className="allergy-filters">
+          <h2>Allergies to Avoid</h2>
+          <p>Select ingredients you want to avoid.</p>
+
+          <div className="allergy-options">
+            {allergenOptions.map((allergen) => (
+              <label key={allergen} className="allergy-option">
+                <input
+                  type="checkbox"
+                  checked={selectedAllergens.includes(allergen)}
+                  onChange={() => toggleAllergen(allergen)}
+                />
+                <span>{allergen}</span>
+              </label>
+            ))}
+          </div>
+        </section>
+
+        <div className="filter-actions">
+          <button
+            type="button"
+            onClick={clearAllFilters}
+            className="clear-filters-btn"
+            disabled={
+              selectedDiets.length === 0 &&
+              selectedAllergens.length === 0
+            }
+          >
+            Clear All Filters
+          </button>
+        </div>
+
         {/* Search Results */}
         <div className="search-results">
-          {searchResults.length > 0 ? (
+          {loading ? (
+            <p role="status">Loading recipes...</p>
+          ) : error ? (
+            <p role="alert">{error}</p>
+          ) : searchResults.length > 0 ? (
             searchResults.map((recipe) => (
               <RecipeCard
                 key={recipe.id}
@@ -183,7 +182,6 @@ const clearAllFilters = () => {
             </p>
           )}
         </div>
-        
       </main>
 
       <BottomNav />
