@@ -6,6 +6,7 @@ import { authenticate } from './middleware/auth.js'
 // Member 1: authentication and users
 import authRoutes from './modules/auth-users/routes/authRoutes.js'
 import userRoutes from './modules/auth-users/routes/userRoutes.js'
+import adminUserRoutes from './modules/auth-users/routes/adminUserRoutes.js'
 
 // Member 2: recipes
 import recipeRoutes from './modules/recipes/routes/recipeRoutes.js'
@@ -40,6 +41,7 @@ app.use('/api/recipes', recipeRoutes)
 app.use('/api/recipes/:recipeId', recipeInteractionRoutes)
 app.use('/api/reviews', reviewRoutes)
 app.use('/api/meal-plans', mealPlanRoutes)
+app.use('/api/admin/users', adminUserRoutes)
 app.use('/api/admin/recipes', adminRecipeRoutes)
 app.use('/api/admin/reviews', adminReviewRoutes)
 
