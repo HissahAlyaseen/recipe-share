@@ -1,5 +1,5 @@
-import Review from '../models/Review.js'
-import MealPlanEntry from '../models/MealPlanEntry.js'
+import Review from './models/Review.js'
+import MealPlanEntry from './models/MealPlanEntry.js'
 
 // Deletes everything in this module that points at a recipe.
 
