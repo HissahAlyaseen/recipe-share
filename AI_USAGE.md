@@ -51,3 +51,12 @@ Assisted-by: Google Gemini (Gemini 3.8 Flash)
 | A13 | Leen Bahubayl | Claude (Claude Opus 5.5) | 2026-12-05 | Phase 5 AI usage documentation | `AI_USAGE.md` |
 | A14 | Leen Bahubayl | Claude (Claude Opus 5.5) | 2026-12-05 | Reviews, ratings, average-rating calculation, weekly meal planner and admin review moderation: models, controllers, routes, validators, recipe-cleanup helper | `server/modules/interactions/models/`, `server/modules/interactions/controllers/`, `server/modules/interactions/routes/`, `server/modules/interactions/validators/`, `server/modules/interactions/utils/` |
 | A15 | Leen Bahubayl | Claude (Claude Opus 5.5) | 2026-12-05 | API documentation for the interactions module | `server/modules/interactions/README.md` |
+
+## Phase 6 – Configuration
+
+| Log ID | Member | Tool (model) | Date | Purpose | Files affected |
+|--------|--------|--------------|------|---------|----------------|
+| C04 | Hissah Alyaseen | ChatGPT (GPT-6.2) | 2026-12-05 | Configuration guidance, debugging, security checks, and documentation | `server/`, `README.md`, `vite.config.js` |
+| A16 | Hissah Alyaseen | ChatGPT (GPT-6.2) | 2026-12-05 | Express server, MongoDB connection, CORS, and dependency configuration | `server/config/`, `server/middleware/`, `package.json`, `package-lock.json` |
+| A17 | Hissah Alyaseen | ChatGPT (GPT-6.2) | 2026-12-05 | Public recipe API integration and frontend configuration | `src/services/recipeApi.js`, `src/hooks/useRecipes.js`, `src/pages/`, `vite.config.js` |
+| A18 | Hissah Alyaseen | ChatGPT (GPT-6.2) | 2026-12-05 | Environment variables, security settings, and configuration documentation | `.env.example`, `.gitignore`, `server/middleware/`, `README.md` |

@@ -248,3 +248,61 @@ All errors use the team's JSON format:
 ## Testing
 
 All endpoints were tested in Postman.
+
+## Phase 6 – Configuration
+
+### Environment Variables
+
+Copy `.env.example` to `.env` and configure:
+
+| Variable | Purpose |
+| --- | --- |
+| PORT | Backend server port (default: 5002) |
+| MONGODB_URI | MongoDB connection string |
+| CLIENT_URL | Allowed frontend origin for CORS |
+| VITE_API_URL | Frontend API base URL |
+
+### Local Setup
+
+Install dependencies:
+
+```bash
+npm install
+```
+
+Start the backend:
+
+```bash
+npm run server
+```
+
+Start the frontend in a separate terminal:
+
+```bash
+npm run dev
+```
+
+### Security Configuration
+
+- Environment files are excluded from Git.
+- CORS restricts requests from browser origins.
+- Express identification header is disabled.
+- Dependency audit reported zero known vulnerabilities.
+
+### Configuration Verification
+
+- MongoDB connection: Passed using a temporary test database.
+- Backend syntax check: Passed.
+- Public recipe API integration: Passed.
+- Frontend production build: Passed.
+
+### Deployment Notes
+
+Set the production MongoDB connection string and frontend origin
+on the hosting platform.
+
+Set VITE_API_URL to the deployed backend API URL before building
+the frontend.
+
+Production HTTPS, authentication integration, and final
+end-to-end testing are pending.
