@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { useStorageSync } from '../hooks/useStorageSync'
 import {
@@ -16,7 +16,8 @@ import './ProfilePage.css'
 
 export default function ProfilePage() {
   const [searchParams, setSearchParams] = useSearchParams()
-  const { user, isAuthenticated, updateUser } = useAuth()
+  const navigate = useNavigate()
+  const { user, isAuthenticated, updateUser, logout } = useAuth()
   const activeUserId = isAuthenticated === false ? null : user?.id || null
 
   // View state: 'profile' (default), 'preferences' (edit mode), 'profile_saved', 'preferences_saved'
@@ -379,7 +380,10 @@ export default function ProfilePage() {
                 <button
                   type="button"
                   className="footer-link-btn danger"
-                  onClick={() => setToast({ type: 'info', message: 'Signed out successfully.' })}
+                  onClick={() => {
+                    logout()
+                    navigate('/login')
+                  }}
                 >
                   Log out
                 </button>

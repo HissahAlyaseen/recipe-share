@@ -12,6 +12,7 @@ export const STORAGE_KEYS = {
   CUSTOMIZATIONS: 'recipe_share_customizations',
   USER_PROFILES: 'recipe_share_user_profiles',
   ACTIVE_USER_ID: 'recipe_share_active_user_id',
+  AUTH_TOKEN: 'recipe_share_auth_token',
   STORAGE_VERSION: 'recipe_share_storage_version'
 }
 
