@@ -5,6 +5,7 @@ import { authenticate } from './middleware/auth.js'
 
 // Member 1: authentication and users
 import authRoutes from './modules/auth-users/routes/authRoutes.js'
+import userRoutes from './modules/auth-users/routes/userRoutes.js'
 
 // Member 2: recipes
 import recipeRoutes from './modules/recipes/routes/recipeRoutes.js'
@@ -31,6 +32,7 @@ app.get('/api/health', (req, res) => {
 app.use('/api', authenticate)
 
 app.use('/api/auth', authRoutes)
+app.use('/api/users', userRoutes)
 
 // The recipe router has to come before the interaction router:
 // /api/recipes/:recipeId would otherwise also catch /api/recipes/search.
