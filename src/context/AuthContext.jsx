@@ -3,6 +3,7 @@ import { AuthContext } from './authContextDef'
 import { STORAGE_KEYS } from '../services/storageKeys'
 import { profileStorage, toSharedUserModel } from '../services/profileStorage'
 import { authApi, tokenStorage } from '../services/authApi'
+import { userApi } from '../services/userApi'
 
 const SAMPLE_USERS = {
   'user-1': {
@@ -69,7 +70,7 @@ function fromServerUser(serverUser) {
 /**
  * Auth Provider connected to the back-end API and the shared user data model.
  * Exposes { user, token, isAuthenticated, isRestoringSession, login, register,
- * logout, updateUser, switchUser }.
+ * logout, saveProfile, savePreferences, updateUser, switchUser }.
  * - login() stores the JWT; other features send it as "Authorization: Bearer <token>".
  * - On page load a saved token is checked with GET /api/auth/me.
  * - Without a token the sample user from profileStorage is used, as before.
@@ -149,6 +150,18 @@ export function AuthProvider({ children }) {
     return applyUser(fromServerUser(result.user))
   }
 
+  // Profile and preference changes go to the API when the user logged in with
+  // a token; the sample user (no token) is still saved only in localStorage.
+  // On an error nothing is changed locally; the page shows the API message.
+  const saveToServer = async (request, changes) => {
+    if (!userRef.current?.id) throw new Error('No user is logged in.')
+    if (!token) return updateUser(changes)
+    return applyUser(fromServerUser(await request(token, changes)))
+  }
+
+  const saveProfile = (fields) => saveToServer(userApi.updateProfile, fields)
+  const savePreferences = (preferences) => saveToServer(userApi.updatePreferences, preferences)
+
   // Creates the account only; the sign-up page then sends the user to log in.
   const register = ({ name, email, password }) =>
     authApi.register({ name, email, password }).then((result) => result.user)
@@ -196,6 +209,8 @@ export function AuthProvider({ children }) {
         login,
         register,
         logout,
+        saveProfile,
+        savePreferences,
         updateUser,
         switchUser
       }}

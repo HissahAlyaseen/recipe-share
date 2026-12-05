@@ -17,7 +17,7 @@ import './ProfilePage.css'
 export default function ProfilePage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const navigate = useNavigate()
-  const { user, isAuthenticated, updateUser, logout } = useAuth()
+  const { user, isAuthenticated, saveProfile, savePreferences, logout } = useAuth()
   const activeUserId = isAuthenticated === false ? null : user?.id || null
 
   // View state: 'profile' (default), 'preferences' (edit mode), 'profile_saved', 'preferences_saved'
@@ -41,6 +41,7 @@ export default function ProfilePage() {
 
   // Feedback toast
   const [toast, setToast] = useState(null)
+  const [isSaving, setIsSaving] = useState(false)
 
   // Synchronize state whenever the authenticated user switches or auth context updates externally
   const authPrefs = extractPreferences(user || {})
@@ -98,7 +99,7 @@ export default function ProfilePage() {
 
   // --- Handlers ---
 
-  const handleSaveProfile = (e) => {
+  const handleSaveProfile = async (e) => {
     e?.preventDefault()
     const trimmedName = name.trim()
     const trimmedEmail = email.trim()
@@ -112,26 +113,21 @@ export default function ProfilePage() {
       return
     }
 
+    if (isSaving) return
+    setIsSaving(true)
     try {
-      const updated = profileStorage.updateProfile(
-        activeUserId,
-        {
-          name: trimmedName,
-          email: trimmedEmail
-        },
-        user
-      )
+      // PUT /api/users/profile when logged in (local save for the sample user)
+      const updated = await saveProfile({ name: trimmedName, email: trimmedEmail })
       setProfile(updated)
       setName(updated.name)
       setEmail(updated.email)
-      if (updateUser) {
-        updateUser({ name: updated.name, email: updated.email })
-      }
       // Keep "Created by" on this user's recipes in sync with the new name
       recipeStorage.updateAuthorName(activeUserId, updated.name)
       setSearchParams({ view: 'profile_saved' })
-    } catch {
-      setToast({ type: 'error', message: 'Failed to save profile changes.' })
+    } catch (err) {
+      setToast({ type: 'error', message: err?.status ? err.message : 'Failed to save profile changes.' })
+    } finally {
+      setIsSaving(false)
     }
   }
 
@@ -184,7 +180,7 @@ export default function ProfilePage() {
     setCustomInputError('')
   }
 
-  const handleSavePreferences = () => {
+  const handleSavePreferences = async () => {
     // Auto-include a pending typed restriction if user forgot to click + Add
     let finalCustom = [...customRestrictions]
     const pendingCustom = customRestrictionInput.trim().replace(/\s+/g, ' ')
@@ -195,33 +191,26 @@ export default function ProfilePage() {
       finalCustom.push(pendingCustom)
     }
 
+    if (isSaving) return
+    setIsSaving(true)
     try {
-      const updated = profileStorage.updateProfile(
-        activeUserId,
-        {
-          dietPreferences: selectedDiets,
-          allergensToAvoid: selectedAllergens,
-          customDietaryRestrictions: finalCustom
-        },
-        user
-      )
+      // PUT /api/users/preferences when logged in (local save for the sample user)
+      const updated = await savePreferences({
+        dietPreferences: selectedDiets,
+        allergensToAvoid: selectedAllergens,
+        customDietaryRestrictions: finalCustom
+      })
       setProfile(updated)
       setSelectedDiets(updated.dietPreferences)
       setSelectedAllergens(updated.allergensToAvoid)
       setCustomRestrictions(updated.customDietaryRestrictions)
       setCustomRestrictionInput('')
       setCustomInputError('')
-      if (updateUser) {
-        updateUser({
-          dietPreferences: updated.dietPreferences,
-          allergensToAvoid: updated.allergensToAvoid,
-          customDietaryRestrictions: updated.customDietaryRestrictions,
-          dietaryPreferences: updated.dietaryPreferences
-        })
-      }
       setSearchParams({ view: 'preferences_saved' })
-    } catch {
-      setToast({ type: 'error', message: 'Failed to save dietary preferences.' })
+    } catch (err) {
+      setToast({ type: 'error', message: err?.status ? err.message : 'Failed to save dietary preferences.' })
+    } finally {
+      setIsSaving(false)
     }
   }
 
@@ -305,7 +294,7 @@ export default function ProfilePage() {
                     />
                   </div>
 
-                  <button type="submit" className="btn-primary-action">
+                  <button type="submit" className="btn-primary-action" disabled={isSaving}>
                     Save profile changes
                   </button>
                 </form>
@@ -545,6 +534,7 @@ export default function ProfilePage() {
                   type="button"
                   className="btn-primary-action"
                   onClick={handleSavePreferences}
+                  disabled={isSaving}
                 >
                   Save preferences
                 </button>
