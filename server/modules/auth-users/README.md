@@ -393,7 +393,11 @@ All errors use the team's JSON format:
   keeps the database clean.
 - **Front end:** the API uses the same field names as the front end
   (`dietPreferences`, `allergensToAvoid`, `customDietaryRestrictions`,
-  bookmark `collectionIds`).
+  bookmark `collectionIds`). The login, sign-up, profile and Personal
+  Cookbook pages call these endpoints through `src/services/authApi.js`,
+  `userApi.js` and `savedRecipesApi.js`; the token is kept in
+  `AuthContext` (`useAuth().token`). How the pages use each endpoint is
+  described in the root README under "Login in the front end".
 
 ## Testing
 
