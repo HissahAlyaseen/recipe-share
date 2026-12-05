@@ -1,6 +1,10 @@
 import express from 'express'
 import cors from 'cors'
 import { notFound, errorHandler } from './middleware/errorHandler.js'
+import { authenticate } from './middleware/auth.js'
+
+// Member 1: authentication and users
+import authRoutes from './modules/auth-users/routes/authRoutes.js'
 
 // Member 2: recipes
 import recipeRoutes from './modules/recipes/routes/recipeRoutes.js'
@@ -22,6 +26,11 @@ app.use(express.json({ limit: '5mb' }))
 app.get('/api/health', (req, res) => {
   res.status(200).json({ status: 'ok' })
 })
+
+// Sets req.user when a valid Bearer token is sent (guests pass through).
+app.use('/api', authenticate)
+
+app.use('/api/auth', authRoutes)
 
 // The recipe router has to come before the interaction router:
 // /api/recipes/:recipeId would otherwise also catch /api/recipes/search.
