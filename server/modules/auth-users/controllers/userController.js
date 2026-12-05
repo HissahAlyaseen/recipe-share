@@ -1,4 +1,6 @@
 import User from '../models/User.js'
+import Recipe from '../../recipes/models/Recipe.js'
+import Review from '../../interactions/models/Review.js'
 import { DIET_OPTIONS, ALLERGEN_OPTIONS } from '../data/dietaryOptions.js'
 import { PROFILE_FIELDS } from '../validators/userValidator.js'
 
@@ -79,7 +81,18 @@ export const updateProfile = async (req, res) => {
       }
     }
 
+    const nameChanged = user.isModified('name')
     await user.save()
+
+    // Recipes and reviews keep a copy of the author's name, so update
+    // them too ("Created by" should show the new name, as it does in
+    // the front end).
+    if (nameChanged) {
+      await Promise.all([
+        Recipe.updateMany({ authorId: user._id }, { authorName: user.name }),
+        Review.updateMany({ userId: user._id }, { userName: user.name })
+      ])
+    }
 
     res.status(200).json(user)
   } catch (error) {

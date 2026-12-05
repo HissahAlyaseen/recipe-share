@@ -1,19 +1,137 @@
-# React + Vite
+# Recipe Share
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Recipe Share is a web app for sharing and organizing recipes.
 
-Currently, two official plugins are available:
+## Back-End Setup
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+The Express server, the MongoDB connection and authentication are set up
+by Member 1 (Jomanah Alshammary). Every back-end module runs inside this
+one server.
 
-## React Compiler
+### Requirements
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- Node.js 20 or newer
+- MongoDB, either installed locally or a MongoDB Atlas cluster
 
-## Expanding the ESLint configuration
+### 1. Install
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+```bash
+git clone https://github.com/HissahAlyaseen/recipe-share.git
+cd recipe-share
+npm install
+```
+
+### 2. Environment variables
+
+Copy `.env.example` to `.env` and fill it in. `.env` is ignored by Git, so
+secrets never reach the repository.
+
+| Variable | Example | Purpose |
+| --- | --- | --- |
+| PORT | 5002 | port of the API server |
+| MONGODB_URI | mongodb://127.0.0.1:27017/recipe-share | MongoDB connection string (local or Atlas) |
+| CLIENT_URL | http://localhost:5173 | front-end URL allowed by CORS |
+| VITE_API_URL | /api | base path of the API for the front end |
+| JWT_SECRET | a long random string | signs login tokens; the server will not start without it |
+| JWT_EXPIRES_IN | 7d | how long a login token stays valid |
+| ADMIN_NAME, ADMIN_EMAIL, ADMIN_PASSWORD | Admin, admin@recipeshare.com, ... | used once by `npm run seed:admin` |
+
+### 3. Create the first admin (optional)
+
+Sign-up only creates normal users. To get an admin account:
+
+```bash
+npm run seed:admin
+```
+
+If the email already has an account, that account is made an admin.
+
+### 4. Run the API
+
+```bash
+npm run server        # API on http://localhost:5002
+npm run server:dev    # same, but restarts when a file changes
+```
+
+Check that it is up: `GET http://localhost:5002/api/health` returns
+`{ "status": "ok" }`.
+
+### Server files
+
+```
+server/
+  app.js                  Express app: CORS, JSON body parsing, every module's routes
+  server.js               loads .env, connects to MongoDB, then starts the API
+  config/
+    env.js                loads .env
+    database.js           MongoDB connection
+  middleware/
+    auth.js               reads the login token and sets req.user
+    errorHandler.js       JSON 404 and error responses
+  scripts/
+    createAdmin.js        npm run seed:admin
+  modules/auth-users/     users, login, profile, bookmarks, cookbooks
+```
+
+### Authentication
+
+Register or log in to get a token, then send it with every protected
+request:
+
+```
+Authorization: Bearer <token>
+```
+
+Requests without a token continue as a guest. With a valid token the
+server sets `req.user = { id, name, email, role }`, which any module can
+read. An invalid or expired token returns `401`, and a suspended account
+returns `403`.
+
+Example: `POST /api/auth/register`
+
+```json
+{ "name": "Amal", "email": "amal@kfupm.edu.sa", "password": "password1" }
+```
+
+Response `201 Created`
+
+```json
+{
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "user": {
+    "_id": "6b140ba8e2911841bcfa53e2",
+    "id": "6b140ba8e2911841bcfa53e2",
+    "name": "Amal",
+    "email": "amal@kfupm.edu.sa",
+    "role": "user",
+    "status": "active",
+    "avatar": "",
+    "dietPreferences": [],
+    "allergensToAvoid": [],
+    "customDietaryRestrictions": [],
+    "createdAt": "2026-12-05T13:03:36.139Z",
+    "updatedAt": "2026-12-05T13:03:36.139Z"
+  }
+}
+```
+
+### Authentication & User Management API
+
+All endpoints of this module (authentication, profile and preferences,
+admin user management, bookmarks and cookbooks), with request and
+response examples, are documented in
+[server/modules/auth-users/README.md](server/modules/auth-users/README.md).
+
+A Postman collection for these endpoints is in
+[server/modules/auth-users/postman/](server/modules/auth-users/postman/).
+Import it, set `baseUrl` to `http://localhost:5002/api`, and run the
+whole collection.
+
+## AI Usage
+
+The AI tools used in each phase are listed in [AI_USAGE.md](AI_USAGE.md).
+
+---
 
 # Reviews, Ratings & Meal Planning API
 

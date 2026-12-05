@@ -12,7 +12,13 @@ if (!process.env.JWT_SECRET) {
 try {
   await connectDatabase()
 
-  app.listen(PORT, () => {
+  // Express 5 also calls this callback when listening fails
+  // (for example when the port is already in use).
+  app.listen(PORT, error => {
+    if (error) {
+      console.error(`Server failed to start: ${error.message}`)
+      process.exit(1)
+    }
     console.log(`API running on http://localhost:${PORT}`)
   })
 } catch (error) {
