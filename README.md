@@ -56,6 +56,17 @@ npm run server:dev    # same, but restarts when a file changes
 Check that it is up: `GET http://localhost:5002/api/health` returns
 `{ "status": "ok" }`.
 
+### 5. Run the front end
+
+Keep the API running and, in a second terminal in the same folder:
+
+```bash
+npm run dev           # front end on http://localhost:5173
+```
+
+The Vite dev server forwards every `/api` request to the API on port
+5002 (see `vite.config.js`), so the front end calls `/api/...` directly.
+
 ### Server files
 
 ```
@@ -114,6 +125,62 @@ Response `201 Created`
   }
 }
 ```
+
+### Login in the front end
+
+The login, sign-up, profile and Personal Cookbook pages use this API:
+
+| Page | What it does |
+| --- | --- |
+| Sign up | `POST /api/auth/register`, then the user logs in |
+| Log in | `POST /api/auth/login`; the token is saved in the browser |
+| Any page after a refresh | `GET /api/auth/me` checks the saved token; an expired token or suspended account logs the user out |
+| Profile | name, email and dietary preferences are saved with `PUT /api/users/profile` and `PUT /api/users/preferences` |
+| Personal Cookbook, bookmark icon | bookmarks and cookbooks are loaded at login and every change is sent to `/api/bookmarks` and `/api/cookbooks` |
+| Log out (profile page) | removes the token |
+| Admin login | `POST /api/auth/login`; only accounts with the `admin` role get in. The admin token is saved apart from the normal login |
+| Admin, Manage Users | the list comes from `GET /api/admin/users`; Suspend / Reactivate use `PATCH /api/admin/users/:id/status` |
+
+To open the admin pages with the API running, create the admin account
+first (step 3, `npm run seed:admin`) and log in at `/admin/login` with
+the `ADMIN_EMAIL` and `ADMIN_PASSWORD` from your `.env`. The old demo
+login (`admin@recipeshare.com` / `admin123`) only works while the API is
+not reachable, and then the admin pages show the sample users.
+
+Front-end code that calls a protected route can get the token from
+`useAuth()`:
+
+```js
+import { useAuth } from '../hooks/useAuth'
+import { apiRequest } from '../services/authApi'
+
+const { token } = useAuth()
+const data = await apiRequest('/users/profile', { token })
+// or: fetch(url, { headers: { Authorization: `Bearer ${token}` } })
+```
+
+`token` is `null` when nobody has logged in. In that case the app shows
+the sample user (Amal) from the earlier phases, whose data stays in the
+browser only, so every page still works without the API.
+
+Front-end files for this part:
+
+```
+src/
+  context/AuthContext.jsx        user, token, login, register, logout, saveProfile, savePreferences
+  services/
+    authApi.js                   apiRequest helper, register/login/me, token storage
+    userApi.js                   profile and preferences requests
+    savedRecipesApi.js           bookmark and cookbook requests
+    savedRecipesSync.js          loads bookmarks/cookbooks at login and sends every change
+    savedRecipeCards.js          card data of saved recipes that come from the API
+    adminUsersApi.js             admin login, user list, suspend/reactivate
+  utils/recipeIds.js             compares sample recipe ids (numbers) and MongoDB ids
+```
+
+Only recipes stored in MongoDB can be bookmarked on the server. The
+sample recipes (ids 1, 2, 3, ...) can still be saved, but only in the
+browser.
 
 ### Authentication & User Management API
 

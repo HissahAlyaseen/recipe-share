@@ -389,11 +389,17 @@ All errors use the team's JSON format:
 
 - **Deleted recipes:** `removeRecipeFromUserData(recipeId)` in
   `utils/recipeCleanup.js` removes a deleted recipe from all bookmarks and
-  cookbooks. Lists already skip recipes that no longer exist, so this only
-  keeps the database clean.
+  cookbooks. It runs when a recipe is deleted. Lists also skip recipes
+  that no longer exist, so the helper only keeps the database clean.
 - **Front end:** the API uses the same field names as the front end
   (`dietPreferences`, `allergensToAvoid`, `customDietaryRestrictions`,
-  bookmark `collectionIds`).
+  bookmark `collectionIds`). The login, sign-up, profile and Personal
+  Cookbook pages call these endpoints through `src/services/authApi.js`,
+  `userApi.js` and `savedRecipesApi.js`; the token is kept in
+  `AuthContext` (`useAuth().token`). The admin login and the Manage Users
+  list use `src/services/adminUsersApi.js` with their own admin token.
+  How the pages use each endpoint is described in the root README under
+  "Login in the front end".
 
 ## Testing
 

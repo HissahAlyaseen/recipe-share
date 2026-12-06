@@ -1,6 +1,6 @@
 
 
-import { createContext, useContext, useState } from 'react'
+import { createContext, useContext, useEffect, useState } from 'react'
 import usePersistentState from '../hooks/usePersistentState'
 import { useStorageSync } from '../hooks/useStorageSync'
 import {
@@ -18,6 +18,7 @@ import {
   reviewStorage,
   REVIEWS_UPDATED_EVENT
 } from '../services/reviewStorage'
+import { adminUsersApi, adminTokenStorage } from '../services/adminUsersApi'
 
 const AdminContext = createContext(null);
 
@@ -33,6 +34,38 @@ export function AdminProvider({ children }) {
     'rs_admin_users_v2',
     mockUsers
   );
+
+  // After a real admin login the user list comes from the API
+  // (GET /api/admin/users); without an admin token the mock users are used.
+  const [adminToken, setAdminToken] = useState(() => adminTokenStorage.get());
+  const [apiUsers, setApiUsers] = useState(null);
+  const [usersError, setUsersError] = useState('');
+
+  useEffect(() => {
+    if (!adminToken) return undefined;
+    let cancelled = false;
+
+    adminUsersApi
+      .listUsers(adminToken)
+      .then((list) => {
+        if (!cancelled) setApiUsers(list);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        if (err.status === 401 || err.status === 403) {
+          // Expired token or no longer an admin: log in again.
+          adminTokenStorage.clear();
+          setAdminToken(null);
+          setIsAdmin(false);
+        } else {
+          setUsersError(err.message);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [adminToken, setIsAdmin]);
 
   // Recipes now come from the team's shared storage.
   const [recipes, setRecipes] = useState(() => recipeStorage.getAll());
@@ -51,21 +84,59 @@ useStorageSync([REVIEWS_UPDATED_EVENT], () => {
   setReviews(reviewStorage.getAll())
 })
 
-  // Admin login
-  const login = (email, password) => {
-    const ok =
-      email.trim().toLowerCase() === DEMO_ADMIN.email &&
-      password === DEMO_ADMIN.password;
+  // Admin login with a real admin account (POST /api/auth/login).
+  // If the API is not running, the demo account still opens the prototype.
+  // Returns { ok, message }.
+  const login = async (email, password) => {
+    try {
+      const { token } = await adminUsersApi.login(email, password);
+      adminTokenStorage.set(token);
+      setAdminToken(token);
+      setIsAdmin(true);
+      return { ok: true };
+    } catch (err) {
+      const isDemo =
+        email.trim().toLowerCase() === DEMO_ADMIN.email &&
+        password === DEMO_ADMIN.password;
 
-    if (ok) setIsAdmin(true);
+      if (err.status === 0 && isDemo) {
+        setIsAdmin(true);
+        return { ok: true };
+      }
 
-    return ok;
+      return { ok: false, message: err.message };
+    }
   };
 
-  const logout = () => setIsAdmin(false);
+  const logout = () => {
+    adminTokenStorage.clear();
+    setAdminToken(null);
+    setApiUsers(null);
+    setUsersError('');
+    setIsAdmin(false);
+  };
 
   // Users
-  const toggleUserStatus = (userId) => {
+  const toggleUserStatus = async (userId) => {
+    // Real accounts: PATCH /api/admin/users/:id/status
+    if (adminToken && apiUsers) {
+      const user = apiUsers.find((u) => u.id === userId);
+      if (!user) return;
+
+      setUsersError('');
+      try {
+        const updated = await adminUsersApi.setUserStatus(
+          adminToken,
+          userId,
+          user.status === 'active' ? 'suspended' : 'active'
+        );
+        setApiUsers((prev) => prev.map((u) => (u.id === userId ? updated : u)));
+      } catch (err) {
+        setUsersError(err.message);
+      }
+      return;
+    }
+
     setUsers((prev) =>
       prev.map((u) =>
         u.id === userId
@@ -125,7 +196,8 @@ const dismissFlag = (reviewId) => {
     login,
     logout,
 
-    users,
+    users: apiUsers ?? users,
+    usersError,
     toggleUserStatus,
 
     recipes,

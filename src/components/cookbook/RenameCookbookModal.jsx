@@ -97,6 +97,7 @@ function RenameModalContent({
             className="cookbook-textarea"
             placeholder="Make-ahead meals for busy days."
             rows={3}
+            maxLength={200}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
           />

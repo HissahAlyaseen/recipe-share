@@ -1,6 +1,8 @@
 import { STORAGE_KEYS } from './storageKeys.js'
 import { recipeStorage } from './recipeStorage.js'
 import { bookmarkStorage } from './bookmarkStorage.js'
+import { findSavedRecipe } from './savedRecipeCards.js'
+import { toRecipeId, isSameRecipeId, isServerRecipeId } from '../utils/recipeIds.js'
 
 export const DEFAULT_SAVED_MAP = {
   'user-1': [1, 2, 4, 5]
@@ -114,18 +116,8 @@ function cloneCustomizations(list) {
   }))
 }
 
-function isSameRecipeId(a, b) {
-  if (a === undefined || a === null || b === undefined || b === null) return false
-  const strA = String(a).trim()
-  const strB = String(b).trim()
-  if (!strA || !strB) return false
-  const numA = Number(strA)
-  const numB = Number(strB)
-  if (!Number.isNaN(numA) && !Number.isNaN(numB)) {
-    return numA === numB
-  }
-  return strA === strB
-}
+const hasRecipe = (ids, recipeId) =>
+  Array.isArray(ids) && ids.some((id) => isSameRecipeId(id, recipeId))
 
 function validateCollectionName(list, userId, rawName, excludeCollectionId = null) {
   if (!userId) {
@@ -236,7 +228,7 @@ function persistCustomizationsList(list) {
 function syncBookmarkCollections(userId, recipeId, collectionsList) {
   if (!bookmarkStorage.isBookmarked(userId, recipeId)) return
   const colIds = collectionsList
-    .filter((c) => String(c.userId) === String(userId) && c.recipeIds?.includes(Number(recipeId)))
+    .filter((c) => String(c.userId) === String(userId) && hasRecipe(c.recipeIds, recipeId))
     .map((c) => c.id)
   bookmarkStorage.updateBookmarkCollections(userId, recipeId, colIds)
 }
@@ -258,31 +250,31 @@ export const cookbookStorage = {
 
   saveRecipe(userId, recipeId) {
     if (!userId || recipeId === undefined || recipeId === null) return false
-    const numId = Number(recipeId)
-    if (isNaN(numId)) return false
+    const numId = toRecipeId(recipeId)
+    if (numId === null) return false
 
     // Synchronize bookmark data model
     bookmarkStorage.addBookmark(userId, numId)
 
     const map = getSavedMap()
     const uKey = String(userId)
-    const list = new Set(map[uKey] || [])
-    list.add(numId)
-    map[uKey] = Array.from(list)
+    const list = (map[uKey] || []).filter((id) => !isSameRecipeId(id, numId))
+    list.push(numId)
+    map[uKey] = list
     persistSavedMap(map)
     return true
   },
 
   unsaveRecipe(userId, recipeId) {
     if (!userId || recipeId === undefined || recipeId === null) return false
-    const numId = Number(recipeId)
+    const numId = toRecipeId(recipeId)
 
     // Synchronize bookmark removal
     bookmarkStorage.removeBookmark(userId, numId)
 
     const map = getSavedMap()
     const uKey = String(userId)
-    const list = (map[uKey] || []).filter((id) => Number(id) !== numId)
+    const list = (map[uKey] || []).filter((id) => !isSameRecipeId(id, numId))
     map[uKey] = list
     persistSavedMap(map)
 
@@ -290,8 +282,8 @@ export const cookbookStorage = {
     const collections = getCollectionsList()
     let changedCol = false
     collections.forEach((col) => {
-      if (String(col.userId) === uKey && col.recipeIds?.includes(numId)) {
-        col.recipeIds = col.recipeIds.filter((id) => Number(id) !== numId)
+      if (String(col.userId) === uKey && hasRecipe(col.recipeIds, numId)) {
+        col.recipeIds = col.recipeIds.filter((id) => !isSameRecipeId(id, numId))
         changedCol = true
       }
     })
@@ -327,9 +319,15 @@ export const cookbookStorage = {
     return userCols.map((col) => ({
       ...col,
       recipeIds: (col.recipeIds || [])
-        .map((id) => Number(id))
-        .filter((id) => !isNaN(id) && recipeStorage.getById(id) !== null)
+        .map((id) => toRecipeId(id))
+        .filter((id) => id !== null && findSavedRecipe(id) !== null)
     }))
+  },
+
+  // Collections exactly as stored (no recipe filtering), for the server sync.
+  getRawUserCollections(userId) {
+    if (!userId) return []
+    return getCollectionsList().filter((col) => String(col.userId) === String(userId))
   },
 
   getCollectionById(userId, collectionId) {
@@ -413,14 +411,14 @@ export const cookbookStorage = {
     )
     if (!col) throw new Error('Collection not found.')
 
-    const numId = Number(recipeId)
-    if (isNaN(numId)) throw new Error('Invalid recipe ID.')
+    const numId = toRecipeId(recipeId)
+    if (numId === null) throw new Error('Invalid recipe ID.')
 
     if (!Array.isArray(col.recipeIds)) {
       col.recipeIds = []
     }
 
-    if (!col.recipeIds.includes(numId)) {
+    if (!hasRecipe(col.recipeIds, numId)) {
       col.recipeIds.push(numId)
       col.updatedAt = new Date().toISOString()
       persistCollectionsList(list)
@@ -439,8 +437,8 @@ export const cookbookStorage = {
     )
     if (!col) throw new Error('Collection not found.')
 
-    const numId = Number(recipeId)
-    col.recipeIds = (col.recipeIds || []).filter((id) => Number(id) !== numId)
+    const numId = toRecipeId(recipeId)
+    col.recipeIds = (col.recipeIds || []).filter((id) => !isSameRecipeId(id, numId))
     col.updatedAt = new Date().toISOString()
     persistCollectionsList(list)
     syncBookmarkCollections(userId, numId, list)
@@ -449,8 +447,8 @@ export const cookbookStorage = {
 
   setRecipeCollections(userId, recipeId, targetCollectionIds = []) {
     if (!userId) throw new Error('User ID is required.')
-    const numId = Number(recipeId)
-    if (isNaN(numId)) throw new Error('Invalid recipe ID.')
+    const numId = toRecipeId(recipeId)
+    if (numId === null) throw new Error('Invalid recipe ID.')
 
     const targetSet = new Set(
       (Array.isArray(targetCollectionIds) ? targetCollectionIds : [targetCollectionIds])
@@ -464,16 +462,16 @@ export const cookbookStorage = {
 
     list.forEach((col) => {
       if (String(col.userId) !== String(userId)) return
-      const currentIds = Array.isArray(col.recipeIds) ? col.recipeIds.map(Number) : []
-      const hasRecipe = currentIds.includes(numId)
+      const currentIds = Array.isArray(col.recipeIds) ? col.recipeIds.map(toRecipeId) : []
+      const containsRecipe = hasRecipe(currentIds, numId)
       const shouldHave = targetSet.has(String(col.id))
 
-      if (shouldHave && !hasRecipe) {
+      if (shouldHave && !containsRecipe) {
         col.recipeIds = [...currentIds, numId]
         col.updatedAt = now
         modified = true
-      } else if (!shouldHave && hasRecipe) {
-        col.recipeIds = currentIds.filter((id) => id !== numId)
+      } else if (!shouldHave && containsRecipe) {
+        col.recipeIds = currentIds.filter((id) => !isSameRecipeId(id, numId))
         col.updatedAt = now
         modified = true
       }
@@ -492,7 +490,7 @@ export const cookbookStorage = {
   isRecipeInCollection(userId, collectionId, recipeId) {
     const col = this.getCollectionById(userId, collectionId)
     if (!col) return false
-    return col.recipeIds.includes(Number(recipeId))
+    return hasRecipe(col.recipeIds, recipeId)
   },
 
   // === Customizations ===
@@ -509,7 +507,7 @@ export const cookbookStorage = {
   getCustomization(userId, recipeId) {
     if (!userId || recipeId === undefined) return null
     const list = this.getUserCustomizations(userId)
-    return list.find((cust) => Number(cust.recipeId) === Number(recipeId)) || null
+    return list.find((cust) => isSameRecipeId(cust.recipeId, recipeId)) || null
   },
 
   saveCustomization(userId, recipeId, customizationData) {
@@ -519,7 +517,7 @@ export const cookbookStorage = {
 
     const list = getCustomizationsList()
     const existingIndex = list.findIndex(
-      (c) => String(c.userId) === String(userId) && Number(c.recipeId) === Number(recipeId)
+      (c) => String(c.userId) === String(userId) && isSameRecipeId(c.recipeId, recipeId)
     )
 
     const cleanSubstitutions = Array.isArray(customizationData.substitutions)
@@ -559,7 +557,7 @@ export const cookbookStorage = {
     const updatedEntry = {
       id: `cust_${userId}_${recipeId}`,
       userId: String(userId),
-      recipeId: Number(recipeId),
+      recipeId: toRecipeId(recipeId),
       originalTitle: customizationData.originalTitle || 'Recipe',
       customTitle: customizationData.customTitle?.trim() || `${customizationData.originalTitle || 'Recipe'} · My version`,
       ingredientReplaced: primarySwap ? primarySwap.original : (customizationData.ingredientReplaced || ''),
@@ -693,6 +691,67 @@ export const cookbookStorage = {
       removedFromCollectionsCount,
       removedCustomizationsCount
     }
+  },
+
+  // === Server sync (used by savedRecipesSync) ===
+
+  // Remember the MongoDB id the API gave a cookbook created on this page.
+  setCollectionServerId(userId, collectionId, serverId) {
+    const list = getCollectionsList()
+    const col = list.find(
+      (c) => String(c.id) === String(collectionId) && String(c.userId) === String(userId)
+    )
+    if (!col) return
+    col.serverId = String(serverId)
+    persistCollectionsList(list)
+  },
+
+  /**
+   * Replace a user's cookbooks with the list from GET /api/cookbooks.
+   * - local ids are kept, so an open cookbook page keeps working
+   * - sample recipes (number ids) stay in the cookbook they were added to
+   * - cookbooks not sent to the server yet (no serverId) are kept
+   * Each bookmark's collectionIds is rebuilt from the result.
+   */
+  replaceServerCollections(userId, serverCookbooks = []) {
+    if (!userId) return
+    const uKey = String(userId)
+    const list = getCollectionsList()
+    const others = list.filter((col) => String(col.userId) !== uKey)
+    const mine = list.filter((col) => String(col.userId) === uKey)
+    const byServerId = new Map(
+      mine.filter((col) => col.serverId).map((col) => [String(col.serverId), col])
+    )
+
+    const fromServer = serverCookbooks.map((cookbook) => {
+      const serverId = String(cookbook._id || cookbook.id)
+      const old = byServerId.get(serverId)
+      const sampleIds = (old?.recipeIds || []).filter((id) => !isServerRecipeId(id))
+      const serverRecipeIds = (cookbook.recipeIds || [])
+        .map((recipe) => toRecipeId(recipe?._id ?? recipe?.id ?? recipe))
+        .filter((id) => id !== null)
+      return {
+        id: old?.id || serverId,
+        serverId,
+        userId: uKey,
+        name: cookbook.name,
+        description: cookbook.description || '',
+        icon: cookbook.icon || '📁',
+        recipeIds: [...sampleIds, ...serverRecipeIds],
+        createdAt: cookbook.createdAt || old?.createdAt || new Date().toISOString(),
+        updatedAt: cookbook.updatedAt || old?.updatedAt || new Date().toISOString()
+      }
+    })
+    const notSentYet = mine.filter((col) => !col.serverId)
+    const merged = [...others, ...fromServer, ...notSentYet]
+    persistCollectionsList(merged)
+
+    bookmarkStorage.getUserBookmarks(userId).forEach((bm) => {
+      const colIds = merged
+        .filter((col) => String(col.userId) === uKey && hasRecipe(col.recipeIds, bm.recipeId))
+        .map((col) => col.id)
+      bookmarkStorage.updateBookmarkCollections(userId, bm.recipeId, colIds)
+    })
   },
 
   resetDefaults() {

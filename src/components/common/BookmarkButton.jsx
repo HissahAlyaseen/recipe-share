@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react'
 import { useAuth } from '../../hooks/useAuth'
 import { bookmarkStorage, BOOKMARKS_UPDATED_EVENT } from '../../services/bookmarkStorage'
 import { cookbookStorage } from '../../services/cookbookStorage'
-import { recipeStorage } from '../../services/recipeStorage'
+import { findSavedRecipe, savedRecipeCards } from '../../services/savedRecipeCards'
+import { toRecipeId } from '../../utils/recipeIds'
 import Toast from './Toast'
 import './BookmarkButton.css'
 
@@ -42,7 +43,8 @@ export default function BookmarkButton({
 }) {
   const { user, isAuthenticated } = useAuth()
   const activeUserId = isAuthenticated === false ? null : user?.id || null
-  const numericId = Number(recipeId)
+  // Number for sample recipes, ObjectId string for recipes from the API
+  const numericId = toRecipeId(recipeId)
 
   // Initialize bookmark status synchronously from localStorage
   const [isSaved, setIsSaved] = useState(() => {
@@ -88,6 +90,8 @@ export default function BookmarkButton({
 
     try {
       const hadCustomization = Boolean(cookbookStorage.getCustomization(activeUserId, numericId))
+      // Keep the card of an API recipe so the Personal Cookbook can show it
+      if (recipe) savedRecipeCards.remember(recipe)
       const result = bookmarkStorage.toggleBookmark(activeUserId, numericId)
 
       // Keep Personal Cookbook collections and saved list aligned with bookmark state
@@ -125,7 +129,7 @@ export default function BookmarkButton({
   }
 
   // Get recipe title for accessibility label
-  const recipeTitle = recipe?.title || recipeStorage.getById(numericId)?.title || 'recipe'
+  const recipeTitle = recipe?.title || findSavedRecipe(numericId)?.title || 'recipe'
   const actionLabel = isSaved ? 'Remove from saved recipes' : 'Save recipe to cookbook'
 
   // Icon sizing in pixels

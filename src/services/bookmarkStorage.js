@@ -1,12 +1,13 @@
 import { STORAGE_KEYS } from './storageKeys.js'
-import { recipeStorage } from './recipeStorage.js'
+import { findSavedRecipe } from './savedRecipeCards.js'
+import { toRecipeId, isSameRecipeId } from '../utils/recipeIds.js'
 
 /**
  * Default Bookmarks Dataset
  * Conforms to Bookmark Data Model:
  * - id: unique bookmark ID
  * - userId: owner user ID
- * - recipeId: original recipe ID (number)
+ * - recipeId: original recipe ID (number for sample recipes, ObjectId string for API recipes)
  * - createdAt: ISO timestamp
  * - collectionIds: optional array of assigned cookbook collections
  */
@@ -103,15 +104,15 @@ export const bookmarkStorage = {
   },
 
   /**
-   * Get array of numeric recipe IDs bookmarked by the user.
+   * Get array of recipe IDs bookmarked by the user.
    * Cleans up orphaned recipe IDs if a recipe was deleted.
    */
   getUserBookmarkedRecipeIds(userId) {
     if (!userId) return []
     const bookmarks = this.getUserBookmarks(userId)
     return bookmarks
-      .map((b) => Number(b.recipeId))
-      .filter((id) => !isNaN(id) && recipeStorage.getById(id) !== null)
+      .map((b) => toRecipeId(b.recipeId))
+      .filter((id) => id !== null && findSavedRecipe(id) !== null)
   },
 
   /**
@@ -119,9 +120,8 @@ export const bookmarkStorage = {
    */
   isBookmarked(userId, recipeId) {
     if (!userId || recipeId === undefined || recipeId === null) return false
-    const numId = Number(recipeId)
     const bookmarks = this.getUserBookmarks(userId)
-    return bookmarks.some((b) => Number(b.recipeId) === numId)
+    return bookmarks.some((b) => isSameRecipeId(b.recipeId, recipeId))
   },
 
   /**
@@ -129,9 +129,8 @@ export const bookmarkStorage = {
    */
   getBookmark(userId, recipeId) {
     if (!userId || recipeId === undefined || recipeId === null) return null
-    const numId = Number(recipeId)
     const bookmarks = this.getUserBookmarks(userId)
-    return bookmarks.find((b) => Number(b.recipeId) === numId) || null
+    return bookmarks.find((b) => isSameRecipeId(b.recipeId, recipeId)) || null
   },
 
   /**
@@ -147,12 +146,12 @@ export const bookmarkStorage = {
       throw new Error('Recipe ID is required.')
     }
 
-    const numId = Number(recipeId)
-    if (isNaN(numId)) throw new Error('Invalid recipe ID.')
+    const numId = toRecipeId(recipeId)
+    if (numId === null) throw new Error('Invalid recipe ID.')
 
     const all = getStoredBookmarks()
     const existingIndex = all.findIndex(
-      (b) => String(b.userId) === String(userId) && Number(b.recipeId) === numId
+      (b) => String(b.userId) === String(userId) && isSameRecipeId(b.recipeId, numId)
     )
 
     // Prevent duplicate bookmarks: return existing if already saved
@@ -187,12 +186,11 @@ export const bookmarkStorage = {
    */
   removeBookmark(userId, recipeId) {
     if (!userId || recipeId === undefined || recipeId === null) return false
-    const numId = Number(recipeId)
 
     const all = getStoredBookmarks()
     const initialLen = all.length
     const filtered = all.filter(
-      (b) => !(String(b.userId) === String(userId) && Number(b.recipeId) === numId)
+      (b) => !(String(b.userId) === String(userId) && isSameRecipeId(b.recipeId, recipeId))
     )
 
     if (filtered.length !== initialLen) {
@@ -208,7 +206,7 @@ export const bookmarkStorage = {
    */
   toggleBookmark(userId, recipeId, collectionIds = []) {
     const isCurrentlySaved = this.isBookmarked(userId, recipeId)
-    const recipe = recipeStorage.getById(recipeId)
+    const recipe = findSavedRecipe(recipeId)
     const title = recipe?.title ? `"${recipe.title}"` : 'Recipe'
 
     if (isCurrentlySaved) {
@@ -233,9 +231,8 @@ export const bookmarkStorage = {
    */
   updateBookmarkCollections(userId, recipeId, collectionIds = []) {
     const all = getStoredBookmarks()
-    const numId = Number(recipeId)
     const index = all.findIndex(
-      (b) => String(b.userId) === String(userId) && Number(b.recipeId) === numId
+      (b) => String(b.userId) === String(userId) && isSameRecipeId(b.recipeId, recipeId)
     )
 
     if (index === -1) {
@@ -272,6 +269,36 @@ export const bookmarkStorage = {
       persistBookmarks(filtered)
     }
     return removedCount
+  },
+
+  /**
+   * Replace a user's bookmarks of API recipes with the list from GET /api/bookmarks.
+   * Bookmarks of sample recipes (number ids) are kept as they are.
+   * serverBookmarks: [{ recipeId, createdAt }]
+   */
+  replaceServerBookmarks(userId, serverBookmarks = []) {
+    if (!userId) return
+    const all = getStoredBookmarks()
+    const others = all.filter(
+      (b) => String(b.userId) !== String(userId) || typeof toRecipeId(b.recipeId) === 'number'
+    )
+    const previous = new Map(
+      all
+        .filter((b) => String(b.userId) === String(userId))
+        .map((b) => [toRecipeId(b.recipeId), b])
+    )
+    const fromServer = serverBookmarks.map(({ recipeId, createdAt }) => {
+      const id = toRecipeId(recipeId)
+      const old = previous.get(id)
+      return {
+        id: old?.id || `bm_${userId}_${id}`,
+        userId: String(userId),
+        recipeId: id,
+        createdAt: createdAt || old?.createdAt || new Date().toISOString(),
+        collectionIds: old?.collectionIds || []
+      }
+    })
+    persistBookmarks([...others, ...fromServer])
   },
 
   /**

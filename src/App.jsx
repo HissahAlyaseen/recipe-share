@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
+import { useAuth } from './hooks/useAuth'
 import { AdminProvider } from './context/AdminContext'          // Member 3
 import { MealPlanProvider } from './context/MealPlanContext'    // Member 3
 import AddRecipePage from './pages/AddRecipePage'
@@ -71,6 +72,13 @@ function Placeholder({ title }) {
   )
 }
 
+// "/" shows the home page once the user has logged in, so it works the same
+// as "/home"; before logging in it still opens the login page first.
+function StartPage() {
+  const { token } = useAuth()
+  return token ? <HomePage /> : <Navigate to="/login" replace />
+}
+
 function App() {
   return (
     <AuthProvider>
@@ -80,7 +88,7 @@ function App() {
           <BrowserRouter>
             <Routes>
               {/* Home Route (Member 1) */}
-              <Route path="/" element={<Navigate to="/login" replace />} />
+              <Route path="/" element={<StartPage />} />
               <Route path="/home" element={<HomePage />} />
               {/* Member 2 Routes (Recipe & Personal Management) */}
               <Route path="/recipes" element={<BrowseRecipesPage />} />

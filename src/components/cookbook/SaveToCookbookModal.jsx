@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import Modal from '../common/Modal'
+import { isSameRecipeId } from '../../utils/recipeIds'
 import './CookbookModals.css'
 
 export default function SaveToCookbookModal({
@@ -13,7 +14,7 @@ export default function SaveToCookbookModal({
   const getInitialColIds = () => {
     if (!collections.length || !recipe) return []
     return collections
-      .filter((c) => c.recipeIds?.some((id) => Number(id) === Number(recipe.id)))
+      .filter((c) => c.recipeIds?.some((id) => isSameRecipeId(id, recipe.id)))
       .map((c) => String(c.id))
   }
 

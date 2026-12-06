@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react'
-import { NavLink, Link } from 'react-router-dom'
+import { NavLink, Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
 import { STORAGE_KEYS, STORAGE_SYNC_VERSION } from '../../services/storageKeys'
 import { recipeStorage } from '../../services/recipeStorage'
@@ -10,6 +10,8 @@ import './Header.css'
 
 export default function Header() {
   const { user } = useAuth()
+  // "/" shows the home page too, so Home is active there as well
+  const isHomePath = useLocation().pathname === '/'
   const [isOpen, setIsOpen] = useState(false)
   const dropdownRef = useRef(null)
 
@@ -50,16 +52,16 @@ export default function Header() {
   return (
     <header className="app-header">
       <div className="header-container">
-        <NavLink to="/" className="brand-logo" title="Recipe Share">
+        <NavLink to="/home" className="brand-logo" title="Recipe Share">
           <span className="brand-icon">🍽️</span>
           <span className="brand-name">Recipe Share</span>
         </NavLink>
 
         <nav className="desktop-nav">
           <NavLink
-            to="/"
+            to="/home"
             end
-            className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+            className={({ isActive }) => `nav-link ${isActive || isHomePath ? 'active' : ''}`}
           >
             Home
           </NavLink>

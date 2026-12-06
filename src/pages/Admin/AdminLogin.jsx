@@ -16,16 +16,17 @@ export default function AdminLogin() {
   // One handler for both inputs, using the input's "name" attribute.
   const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault(); // stop the browser from reloading the page
     if (!form.email || !form.password) {
       setError('Please enter your email and password.');
       return;
     }
-    if (login(form.email, form.password)) {
+    const result = await login(form.email, form.password);
+    if (result.ok) {
       navigate('/admin');
     } else {
-      setError('Invalid admin credentials.');
+      setError(result.message || 'Invalid admin credentials.');
     }
   };
 

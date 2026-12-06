@@ -3,7 +3,7 @@ import { useAdmin } from '../../context/AdminContext';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 
 export default function ManageUsers() {
-  const { users, toggleUserStatus } = useAdmin();
+  const { users, usersError, toggleUserStatus } = useAdmin();
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [pendingUser, setPendingUser] = useState(null);
@@ -29,6 +29,8 @@ export default function ManageUsers() {
           <option value="suspended">Suspended</option>
         </select>
       </div>
+
+      {usersError && <div className="form-error" role="alert">{usersError}</div>}
 
       {visible.length === 0 ? (
         <p className="empty-state">No users found.</p>

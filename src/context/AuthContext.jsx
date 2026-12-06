@@ -4,6 +4,7 @@ import { STORAGE_KEYS } from '../services/storageKeys'
 import { profileStorage, toSharedUserModel } from '../services/profileStorage'
 import { authApi, tokenStorage } from '../services/authApi'
 import { userApi } from '../services/userApi'
+import { startSavedRecipesSync, stopSavedRecipesSync } from '../services/savedRecipesSync'
 
 const SAMPLE_USERS = {
   'user-1': {
@@ -138,6 +139,7 @@ export function AuthProvider({ children }) {
   }
 
   const logout = () => {
+    stopSavedRecipesSync()
     tokenStorage.clear()
     setToken(null)
     switchUser(null)
@@ -147,7 +149,10 @@ export function AuthProvider({ children }) {
     const result = await authApi.login({ email, password })
     tokenStorage.set(result.token)
     setToken(result.token)
-    return applyUser(fromServerUser(result.user))
+    const loggedIn = applyUser(fromServerUser(result.user))
+    // Load this user's bookmarks and cookbooks and keep them saved on the server
+    startSavedRecipesSync(result.token, loggedIn.id)
+    return loggedIn
   }
 
   // Profile and preference changes go to the API when the user logged in with
@@ -177,7 +182,8 @@ export function AuthProvider({ children }) {
       .me(savedToken)
       .then((serverUser) => {
         if (!cancelled && tokenStorage.get() === savedToken) {
-          applyUser(fromServerUser(serverUser))
+          const restored = applyUser(fromServerUser(serverUser))
+          startSavedRecipesSync(savedToken, restored.id)
         }
       })
       .catch((err) => {
