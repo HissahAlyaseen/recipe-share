@@ -64,5 +64,6 @@ Assisted-by: Google Gemini (Gemini 3.8 Flash)
 
 | Log ID | Member | Tool (model) | Date | Purpose | Files affected |
 |--------|--------|--------------|------|---------|----------------|
-| C15 | Jomanah Alshammary | Claude (Claude Opus 5.5) | 2026-12-06 | Planning the free deployment (Vercel for the front end and the API, MongoDB Atlas for the database), the Vercel entry point for the API, and testing it | `api/`, `vercel.json`, `eslint.config.js`, `AI_USAGE.md` |
+| C15 | Jomanah Alshammary | Claude (Claude Opus 5.5) | 2026-12-06 | Planning the free deployment (Vercel for the front end and the API, MongoDB Atlas for the database), the Vercel entry point for the API, security headers, the live deployment docs, and testing on the live site | `api/`, `vercel.json`, `eslint.config.js`, `README.md`, `server/modules/auth-users/README.md`, `AI_USAGE.md` |
 | A23 | Jomanah Alshammary | Claude (Claude Opus 5.5) | 2026-12-06 | Vercel serverless entry point that reuses the Express app and keeps one MongoDB connection; rewrites that send `/api` requests to the API and every other path to the React app | `api/index.js`, `vercel.json`, `eslint.config.js` |
+| A24 | Jomanah Alshammary | Claude (Claude Opus 5.5) | 2026-12-06 | Security headers for every response, and the live URLs and deployment steps in the documentation (no passwords) | `vercel.json`, `README.md`, `server/modules/auth-users/README.md` |
