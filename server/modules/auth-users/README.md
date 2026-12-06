@@ -10,6 +10,10 @@ bookmarks, and Personal Cookbook collections.
 It also provides the authentication middleware that sets `req.user` for
 every request with a valid token.
 
+Live API: https://recipe-share-kfupm.vercel.app/api (for example
+`POST https://recipe-share-kfupm.vercel.app/api/auth/login`). Locally the
+same routes run on `http://localhost:5002/api`.
+
 Owner: Member 1 (Jomanah Alshammary)
 
 ## Technologies
@@ -56,6 +60,8 @@ Owner: Member 1 (Jomanah Alshammary)
    ```
 
    `GET http://localhost:5002/api/health` should return `{ "status": "ok" }`.
+   The live API answers the same at
+   https://recipe-share-kfupm.vercel.app/api/health.
 
 ## Folder Structure
 
@@ -408,8 +414,9 @@ test assertions covering success and error cases for every endpoint.
 
 1. Import the collection into Postman.
 2. Set the collection variables `baseUrl` (default
-   `http://localhost:5002/api`), `adminEmail` and `adminPassword` (the
-   values used with `npm run seed:admin`).
+   `http://localhost:5002/api`; for the live API use
+   `https://recipe-share-kfupm.vercel.app/api`), `adminEmail` and
+   `adminPassword` (the values used with `npm run seed:admin`).
 3. Run the collection. The folders run in order: Auth saves the tokens,
    and the later folders reuse them.
 
