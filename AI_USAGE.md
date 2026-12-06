@@ -62,14 +62,11 @@ Assisted-by: Google Gemini (Gemini 3.8 Flash)
 
 ## Phase 6 – Deployment
 
-### Hissah Alyaseen
-
-- AI tool: ChatGPT.
-- Purpose: Configuration review, frontend API integration,
-  debugging, production build verification, and documentation.
-- Files affected: AdminContext.jsx, ManageRecipes.jsx,
-  recipe API integration files, and README.md.
-- Verification: Production build, dependency audit,
-  backend health check, and admin authentication API.
-- Pending: Browser-based admin recipe testing and
-  live deployment verification.
+| Log ID | Member | Tool (model) | Date | Purpose | Files affected |
+|--------|--------|--------------|------|---------|----------------|
+| C15 | Jomanah Alshammary | Claude (Claude Opus 5.5) | 2026-12-06 | Planning the free deployment (Vercel for the front end and the API, MongoDB Atlas for the database), the Vercel entry point for the API, security headers, the live deployment docs, and testing on the live site | `api/`, `vercel.json`, `eslint.config.js`, `README.md`, `server/modules/auth-users/README.md`, `AI_USAGE.md` |
+| A23 | Jomanah Alshammary | Claude (Claude Opus 5.5) | 2026-12-06 | Vercel serverless entry point that reuses the Express app and keeps one MongoDB connection; rewrites that send `/api` requests to the API and every other path to the React app | `api/index.js`, `vercel.json`, `eslint.config.js` |
+| A24 | Jomanah Alshammary | Claude (Claude Opus 5.5) | 2026-12-06 | Security headers for every response, and the live URLs and deployment steps in the documentation (no passwords) | `vercel.json`, `README.md`, `server/modules/auth-users/README.md` |
+| C16 | Hissah Alyaseen | ChatGPT | 2026-12-06 | Configuration review, recipe API integration, debugging, build verification, and documentation | `src/`, `README.md`, `AI_USAGE.md` |
+| A25 | Hissah Alyaseen | ChatGPT | 2026-12-06 | Frontend and admin recipe API integration | `src/services/recipeApi.js`, `src/context/AdminContext.jsx`, `src/pages/` |
+| A26 | Hissah Alyaseen | ChatGPT | 2026-12-06 | Build verification, dependency audit, health check, authentication API testing, and image accessibility review | `README.md` |

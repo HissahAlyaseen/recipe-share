@@ -2,6 +2,19 @@
 
 Recipe Share is a web app for sharing and organizing recipes.
 
+## Live Application
+
+| | URL |
+| --- | --- |
+| Website | https://recipe-share-kfupm.vercel.app |
+| Admin login | https://recipe-share-kfupm.vercel.app/admin/login |
+| API | https://recipe-share-kfupm.vercel.app/api |
+| API health check | https://recipe-share-kfupm.vercel.app/api/health |
+
+Anyone can open the website and create an account from the sign-up page.
+The admin account is `admin@recipeshare.com`; its password is given in
+the Blackboard submission and is not stored in this repository.
+
 ## Back-End Setup
 
 The Express server, the MongoDB connection and authentication are set up
@@ -54,7 +67,8 @@ npm run server:dev    # same, but restarts when a file changes
 ```
 
 Check that it is up: `GET http://localhost:5002/api/health` returns
-`{ "status": "ok" }`.
+`{ "status": "ok" }`. On the live site the same check is
+https://recipe-share-kfupm.vercel.app/api/health.
 
 ### 5. Run the front end
 
@@ -66,6 +80,35 @@ npm run dev           # front end on http://localhost:5173
 
 The Vite dev server forwards every `/api` request to the API on port
 5002 (see `vite.config.js`), so the front end calls `/api/...` directly.
+
+### 6. Deployment (Vercel and MongoDB Atlas)
+
+The live site at https://recipe-share-kfupm.vercel.app runs the front
+end and the API in one Vercel project, with the data in a free MongoDB
+Atlas cluster:
+
+- `vercel.json` sends every `/api/...` request to the API and every other
+  path to the React app, so a page such as `/home` also opens on refresh.
+  It also adds security headers to every response. Vercel serves the site
+  over HTTPS and redirects `http://` to `https://`.
+- `api/index.js` runs the same Express app (`server/app.js`) as a Vercel
+  function and keeps one MongoDB connection between requests.
+- `npm run build` creates the minified front end in `dist/`.
+
+Environment variables in Vercel (Project → Settings → Environment
+Variables). They are set only in Vercel, never in the code:
+
+| Variable | Value |
+| --- | --- |
+| MONGODB_URI | the MongoDB Atlas connection string, with `/recipe-share` as the database name |
+| JWT_SECRET | a long random string, different from the local one |
+| JWT_EXPIRES_IN | 7d |
+| CLIENT_URL | https://recipe-share-kfupm.vercel.app |
+
+In MongoDB Atlas, Network Access must allow `0.0.0.0/0`, because Vercel
+does not use fixed IP addresses. The admin account on Atlas is created
+once with `npm run seed:admin`, with `MONGODB_URI` in `.env` pointing to
+Atlas.
 
 ### Server files
 
@@ -143,9 +186,8 @@ The login, sign-up, profile and Personal Cookbook pages use this API:
 
 To open the admin pages with the API running, create the admin account
 first (step 3, `npm run seed:admin`) and log in at `/admin/login` with
-the `ADMIN_EMAIL` and `ADMIN_PASSWORD` from your `.env`. The old demo
-login (`admin@recipeshare.com` / `admin123`) only works while the API is
-not reachable, and then the admin pages show the sample users.
+the `ADMIN_EMAIL` and `ADMIN_PASSWORD` from your `.env`. On the live site
+the admin login is https://recipe-share-kfupm.vercel.app/admin/login.
 
 Front-end code that calls a protected route can get the token from
 `useAuth()`:
@@ -191,8 +233,9 @@ response examples, are documented in
 
 A Postman collection for these endpoints is in
 [server/modules/auth-users/postman/](server/modules/auth-users/postman/).
-Import it, set `baseUrl` to `http://localhost:5002/api`, and run the
-whole collection.
+Import it, set `baseUrl` to `http://localhost:5002/api` (or
+`https://recipe-share-kfupm.vercel.app/api` for the live API), and run
+the whole collection.
 
 ### Recipe Management API
 
