@@ -59,3 +59,17 @@ Assisted-by: Google Gemini (Gemini 3.8 Flash)
 | A20 | Jomanah Alshammary | Claude (Claude Opus 5.5) | 2026-12-05 | Bookmark and Cookbook models and APIs, bookmark/cookbook sync, deleted-recipe cleanup helper | `server/modules/auth-users/models/Bookmark.js`, `server/modules/auth-users/models/Cookbook.js`, `server/modules/auth-users/controllers/bookmarkController.js`, `server/modules/auth-users/controllers/cookbookController.js`, `server/modules/auth-users/routes/`, `server/modules/auth-users/validators/cookbookValidator.js`, `server/modules/auth-users/utils/` |
 | A21 | Jomanah Alshammary | Claude (Claude Opus 5.5) | 2026-12-05 | Back-end setup section of the README, API documentation, Postman collection, and the Phase 5 rows in this file | `README.md`, `server/modules/auth-users/README.md`, `server/modules/auth-users/postman/`, `AI_USAGE.md` |
 | A22 | Jomanah Alshammary | Claude (Claude Opus 5.5) | 2026-12-05 | Connecting the login, sign-up, profile, preferences, bookmark and cookbook pages and the admin login / Manage Users list to the API (JWT kept in AuthContext, separate admin token, bookmark/cookbook sync, ObjectId support for recipe ids) | `src/context/AuthContext.jsx`, `src/services/authApi.js`, `src/services/userApi.js`, `src/services/savedRecipesApi.js`, `src/services/savedRecipesSync.js`, `src/services/savedRecipeCards.js`, `src/services/bookmarkStorage.js`, `src/services/cookbookStorage.js`, `src/utils/recipeIds.js`, `src/pages/LoginPage.jsx`, `src/pages/SignUpPage.jsx`, `src/pages/ProfilePage.jsx`, `src/pages/CookbookPage.jsx`, `src/components/common/BookmarkButton.jsx`, `src/components/cookbook/`, `src/services/adminUsersApi.js`, `src/context/AdminContext.jsx` (login and user list only), `src/pages/Admin/AdminLogin.jsx`, `src/pages/Admin/ManageUsers.jsx` (error line only), `vite.config.js`, `README.md` |
+
+## Phase 6 – Deployment
+
+### Hissah Alyaseen
+
+- AI tool: ChatGPT.
+- Purpose: Configuration review, frontend API integration,
+  debugging, production build verification, and documentation.
+- Files affected: AdminContext.jsx, ManageRecipes.jsx,
+  recipe API integration files, and README.md.
+- Verification: Production build, dependency audit,
+  backend health check, and admin authentication API.
+- Pending: Browser-based admin recipe testing and
+  live deployment verification.
