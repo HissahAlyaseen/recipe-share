@@ -1,8 +1,8 @@
 import { useState, useId } from 'react'
+import { recipeApi } from '../services/recipeApi'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
-import { useStorageSync } from '../hooks/useStorageSync'
-import { recipeStorage, RECIPES_UPDATED_EVENT } from '../services/recipeStorage'
+import { useRecipe } from '../hooks/useRecipes'
 import { compressImageFile } from '../utils/imageUtils'
 import { normalizeDietaryTags } from '../utils/dietaryUtils'
 import RecipePreviewModal from '../components/recipes/RecipePreviewModal'
@@ -60,16 +60,19 @@ function normalizeIngredients(ingredients, ingredientItems) {
 
 export default function EditRecipePage() {
   const { id } = useParams()
+  const { recipe, loading, error } = useRecipe(id)
+
+  if (loading) return <p>Loading recipe...</p>
+  if (error) return <p role="alert">{error}</p>
+
+  return <EditRecipeForm key={id} existingRecipe={recipe} />
+}
+
+function EditRecipeForm({ existingRecipe }) {
+  const { id } = useParams()
   const navigate = useNavigate()
-  const { user } = useAuth()
+  const { user, token } = useAuth()
   const componentInstanceId = useId()
-
-  // Fetch initial recipe synchronously and keep synced if deleted elsewhere
-  const [existingRecipe, setExistingRecipe] = useState(() => recipeStorage.getById(id))
-
-  useStorageSync([RECIPES_UPDATED_EVENT], () => {
-    setExistingRecipe(recipeStorage.getById(id))
-  })
 
   // Form State initialized from existing recipe
   const [title, setTitle] = useState(() => existingRecipe?.title || '')
@@ -304,7 +307,7 @@ export default function EditRecipePage() {
   }
 
   // --- Handlers: Save Changes ---
-  const handleSaveChanges = () => {
+  const handleSaveChanges = async () => {
     if (!validateForm()) {
       setToast({
         type: 'error',
@@ -317,7 +320,7 @@ export default function EditRecipePage() {
 
     try {
       const payload = buildRecipePayload()
-      recipeStorage.update(existingRecipe.id, user.id, payload)
+      await recipeApi.update(existingRecipe.id, payload, token)
 
       setIsPreviewOpen(false)
       setSaveSuccess(true)

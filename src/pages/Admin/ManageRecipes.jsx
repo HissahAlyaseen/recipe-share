@@ -4,8 +4,7 @@ import ConfirmDialog from '../../components/common/ConfirmDialog';
 import { RECIPE_STATUS } from '../../data/mockData';
 
 export default function ManageRecipes() {
-  const { recipes, toggleRecipeVisibility, deleteRecipe } = useAdmin();
-  const [query, setQuery] = useState('');
+  const { recipes, recipesError, toggleRecipeVisibility, deleteRecipe } = useAdmin(); const [query, setQuery] = useState('');
   const [toDelete, setToDelete] = useState(null);
 
   const visible = recipes.filter((r) =>
@@ -15,7 +14,7 @@ export default function ManageRecipes() {
   return (
     <>
       <h1 className="admin-title">Manage Recipes</h1>
-
+      {recipesError && <p role="alert">{recipesError}</p>}
       <div className="admin-toolbar">
         <input className="input" type="search" placeholder="Search by title, author or category…" value={query} onChange={(e) => setQuery(e.target.value)} />
       </div>

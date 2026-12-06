@@ -480,3 +480,35 @@ All errors use the team's JSON format:
 ## Testing
 
 All endpoints were tested in Postman.
+
+## Phase 6 – Deployment Configuration
+
+### Production Environment
+
+- Set MONGODB_URI to the hosted MongoDB database.
+- Set CLIENT_URL to the deployed frontend URL.
+- Set VITE_API_URL to the deployed backend API URL.
+- Configure a strong JWT_SECRET.
+- Keep environment secrets outside GitHub.
+- Use HTTPS for production connections.
+
+### Configuration Verification
+
+- Production build: Passed.
+- Dependency security audit: 0 known vulnerabilities.
+- Backend health check: Passed.
+- MongoDB test connection: Passed.
+- Admin authentication API: Passed.
+
+### Pending Verification
+
+- Admin recipe management through the browser.
+- Production database connectivity.
+- Live application testing and HTTPS verification.
+
+### Performance and Accessibility
+
+- JavaScript and CSS minification: Passed.
+- Production build size: 592 KB.
+- Image alt attribute review: Passed.
+- Responsive layout and live accessibility testing: Pending.

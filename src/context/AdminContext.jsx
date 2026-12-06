@@ -19,6 +19,7 @@ import {
   REVIEWS_UPDATED_EVENT
 } from '../services/reviewStorage'
 import { adminUsersApi, adminTokenStorage } from '../services/adminUsersApi'
+import { recipeApi } from '../services/recipeApi'
 
 const AdminContext = createContext(null);
 
@@ -67,22 +68,35 @@ export function AdminProvider({ children }) {
     };
   }, [adminToken, setIsAdmin]);
 
-  // Recipes now come from the team's shared storage.
-  const [recipes, setRecipes] = useState(() => recipeStorage.getAll());
+  const [recipes, setRecipes] = useState([]);
+  const [recipesError, setRecipesError] = useState('');
 
-  // Keep Admin recipes synchronized with other pages.
-  useStorageSync([RECIPES_UPDATED_EVENT], () => {
-    setRecipes(recipeStorage.getAll());
-  });
+  useEffect(() => {
+    setRecipes([]);
+    setRecipesError('');
+    if (!adminToken) return;
+
+    let active = true;
+
+    recipeApi.getAdminRecipes(adminToken)
+      .then(data => {
+        if (active) setRecipes(data);
+      })
+      .catch(err => {
+        if (active) setRecipesError(err.message);
+      });
+
+    return () => { active = false; };
+  }, [adminToken]);
 
   // Reviews remain mock data for now.
   const [reviews, setReviews] = useState(() =>
-  reviewStorage.initialize(mockReviews)
-)
+    reviewStorage.initialize(mockReviews)
+  )
 
-useStorageSync([REVIEWS_UPDATED_EVENT], () => {
-  setReviews(reviewStorage.getAll())
-})
+  useStorageSync([REVIEWS_UPDATED_EVENT], () => {
+    setReviews(reviewStorage.getAll())
+  })
 
   // Admin login with a real admin account (POST /api/auth/login).
   // If the API is not running, the demo account still opens the prototype.
@@ -141,55 +155,56 @@ useStorageSync([REVIEWS_UPDATED_EVENT], () => {
       prev.map((u) =>
         u.id === userId
           ? {
-              ...u,
-              status:
-                u.status === 'active' ? 'suspended' : 'active'
-            }
+            ...u,
+            status:
+              u.status === 'active' ? 'suspended' : 'active'
+          }
           : u
       )
     );
   };
 
   // Recipes
-  const toggleRecipeVisibility = (recipeId) => {
-    const recipe = recipeStorage.getById(recipeId);
-
+  const toggleRecipeVisibility = async (recipeId) => {
+    const recipe = recipes.find(r => r.id === recipeId);
     if (!recipe) return;
 
-    const newStatus =
-      recipe.status === RECIPE_STATUS.HIDDEN
-        ? RECIPE_STATUS.PUBLISHED
-        : RECIPE_STATUS.HIDDEN;
+    const newStatus = recipe.status === RECIPE_STATUS.HIDDEN
+      ? RECIPE_STATUS.PUBLISHED
+      : RECIPE_STATUS.HIDDEN;
 
-    recipeStorage.updateAsAdmin(recipeId, {
-      status: newStatus
-    });
+    try {
+      setRecipesError('');
+      await recipeApi.updateStatus(recipeId, newStatus, adminToken);
+      setRecipes(prev => prev.map(r =>
+        r.id === recipeId ? { ...r, status: newStatus } : r
+      ));
+    } catch (err) {
+      setRecipesError(err.message);
+    }
   };
 
- const deleteRecipe = (recipeId) => {
-  setRecipes((prev) => prev.filter((r) => r.id !== recipeId))
-
-  setReviews((prev) => {
-    const updatedReviews = prev.filter(
-      (review) => String(review.recipeId) !== String(recipeId)
-    )
-
-    reviewStorage.replaceAll(updatedReviews)
-    return updatedReviews
-  })
-}
+  const deleteRecipe = async (recipeId) => {
+    try {
+      setRecipesError('');
+      await recipeApi.adminDelete(recipeId, adminToken);
+      setRecipes(prev => prev.filter(r => r.id !== recipeId));
+    } catch (err) {
+      setRecipesError(err.message);
+    }
+  };
 
   // Reviews
   // ---- Reviews ----
-const deleteReview = (reviewId) => {
-  reviewStorage.delete(reviewId)
-  setReviews(reviewStorage.getAll())
-}
+  const deleteReview = (reviewId) => {
+    reviewStorage.delete(reviewId)
+    setReviews(reviewStorage.getAll())
+  }
 
-const dismissFlag = (reviewId) => {
-  reviewStorage.update(reviewId, { flagged: false })
-  setReviews(reviewStorage.getAll())
-}
+  const dismissFlag = (reviewId) => {
+    reviewStorage.update(reviewId, { flagged: false })
+    setReviews(reviewStorage.getAll())
+  }
 
   const value = {
     isAdmin,
@@ -201,6 +216,7 @@ const dismissFlag = (reviewId) => {
     toggleUserStatus,
 
     recipes,
+    recipesError,
     toggleRecipeVisibility,
     deleteRecipe,
 
