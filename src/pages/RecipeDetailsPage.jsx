@@ -35,7 +35,7 @@ const { recipe: apiRecipe, loading, error } =
 
 const recipe = isBackendRecipe
   ? apiRecipe
-  : recipeStorage.getById(id)
+  : /^[1-9]$/.test(id) ? recipeStorage.getById(id) : null
 
   const customization = activeUserId && recipe ? cookbookStorage.getCustomization(activeUserId, recipe.id) : null
   const isViewingCustom = Boolean(customization) && searchParams.get('customized') !== 'false'
