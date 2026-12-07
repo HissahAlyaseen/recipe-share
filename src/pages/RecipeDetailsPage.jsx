@@ -20,7 +20,8 @@ import RatingsReviews from '../components/recipes/RatingsReviews'
 import { useRecipe } from '../hooks/useRecipes'
 
 export default function RecipeDetailsPage() {
-  const { id } = useParams()
+  const { id: routeId } = useParams()
+  const id = /^[1-9]$/.test(routeId || '') ? routeId.padStart(24, '0') : routeId
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const { user, isAuthenticated } = useAuth()

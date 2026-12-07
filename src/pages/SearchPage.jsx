@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { useSearchParams, Link } from 'react-router-dom'
-import { recipeStorage } from '../services/recipeStorage'
 import { useRecipes } from '../hooks/useRecipes'
 
 import Header from '../components/common/Header'
@@ -15,7 +14,7 @@ function SearchPage() {
   const query = searchParams.get('q') || ''
 
   const { recipes: backendRecipes, loading, error } = useRecipes()
-  const recipes = [...recipeStorage.getAll().filter(r => /^[1-9]$/.test(String(r.id))), ...backendRecipes]
+  const recipes = backendRecipes
 
   const [selectedDiets, setSelectedDiets] = useState([])
   const [selectedAllergens, setSelectedAllergens] = useState([])
