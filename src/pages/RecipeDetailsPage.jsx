@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom'
-import { recipeStorage, RECIPES_UPDATED_EVENT } from '../services/recipeStorage'
+import { RECIPES_UPDATED_EVENT } from '../services/recipeStorage'
 import { cookbookStorage, COOKBOOK_UPDATED_EVENT } from '../services/cookbookStorage'
 import { BOOKMARKS_UPDATED_EVENT } from '../services/bookmarkStorage'
 import { profileStorage, hasExplicitPreferences } from '../services/profileStorage'
@@ -28,15 +28,8 @@ export default function RecipeDetailsPage() {
   const activeUserId = isAuthenticated === false ? null : user?.id || null
 
   // Read recipe dynamically from storage whenever :id route param changes
-const isBackendRecipe = /^[a-f0-9]{24}$/i.test(id || '')
-
-const { recipe: apiRecipe, loading, error } =
-  useRecipe(isBackendRecipe ? id : null)
-
-const recipe = isBackendRecipe
-  ? apiRecipe
-  : recipeStorage.getById(id)
-
+  const { recipe, loading, error } =
+    useRecipe(/^[a-f0-9]{24}$/i.test(id || '') ? id : null)
   const customization = activeUserId && recipe ? cookbookStorage.getCustomization(activeUserId, recipe.id) : null
   const isViewingCustom = Boolean(customization) && searchParams.get('customized') !== 'false'
 
@@ -124,7 +117,7 @@ const recipe = isBackendRecipe
     }
   }
 
-  
+
   // Check whether the current user is the recipe's author
   const isAuthor = Boolean(
     recipe &&
@@ -139,19 +132,19 @@ const recipe = isBackendRecipe
     recipe.status.toLowerCase() !== 'published' &&
     !isAuthor
 
-if (loading || error) {
-  return (
-    <div className="recipe-details-wrapper">
-      <Header />
-      <div className="details-container">
-        <p role={error ? 'alert' : 'status'}>
-          {error || 'Loading recipe...'}
-        </p>
+  if (loading || error) {
+    return (
+      <div className="recipe-details-wrapper">
+        <Header />
+        <div className="details-container">
+          <p role={error ? 'alert' : 'status'}>
+            {error || 'Loading recipe...'}
+          </p>
+        </div>
+        <BottomNav />
       </div>
-      <BottomNav />
-    </div>
-  )
-}
+    )
+  }
 
   if (!recipe || isUnavailable) {
     return (
@@ -192,11 +185,11 @@ if (loading || error) {
   // In "My version" a swapped ingredient is listed as its replacement, not the original line
   const displayedIngredients = isViewingCustom
     ? applySubstitutions(
-        customization.modifiedIngredients?.length > 0
-          ? customization.modifiedIngredients
-          : recipe.ingredients || [],
-        displayedSubstitutions
-      )
+      customization.modifiedIngredients?.length > 0
+        ? customization.modifiedIngredients
+        : recipe.ingredients || [],
+      displayedSubstitutions
+    )
     : recipe.ingredients || []
   const displayedPersonalTags =
     isViewingCustom && Array.isArray(customization.personalTags) ? customization.personalTags : []
