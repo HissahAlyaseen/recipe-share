@@ -78,5 +78,7 @@ Assisted-by: Google Gemini (Gemini 3.8 Flash)
 |--------|--------|--------------|------|---------|----------------|
 | C17 / A28 | Leen Bahubayl | Claude (Claude Opus 5.5) | 2026-12-12 | Phase 7 AI usage documentation | `AI_USAGE.md` |
 | A29 | Leen Bahubayl | Claude (Claude Opus 5.5) | 2026-12-12 | Demo video presentation slides and narration script (opening, technical insights, closing) | None in the repository (demo video only) |
-=======
->>>>>>> 1d5fe985455145e93d19f9ed4bfaeaa16f7e0c20
+| C18 | Hissah Alyaseen | ChatGPT (GPT-6.2) | 2026-12-08 to 2026-12-12 | Presentation preparation, final report writing, source code review, and AI documentation | Final report, presentation script, AI_USAGE.md |
+| A30 | Hissah Alyaseen | ChatGPT (GPT-6.2) | 2026-12-08 | Presentation script preparation and language refinement | Presentation script |
+| A31 | Hissah Alyaseen | ChatGPT (GPT-6.2) | 2026-12-12 | Final report sections A–D, annotated GUI screenshots, source code explanations, and individual contribution details | Final report |
+| A32 | Hissah Alyaseen | ChatGPT (GPT-6.2) | 2026-12-12 | AI declaration preparation and evidence organization | AI Declaration, AI Evidence, AI_USAGE.md |
