@@ -6,7 +6,7 @@ import { useAuth } from '../hooks/useAuth'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Link } from 'react-router-dom'
-import { recipeStorage } from '../services/recipeStorage'
+import { useRecipes } from '../hooks/useRecipes'
 import RecipeCard from '../components/common/RecipeCard'
 import { extractPreferences } from '../services/profileStorage'
 
@@ -16,7 +16,8 @@ const userPreferences = extractPreferences(user || {})
 
 const dietaryPreferences = userPreferences.dietPreferences
 const allergensToAvoid = userPreferences.allergensToAvoid
-const [recipes] = useState(() => recipeStorage.getAll())
+const { recipes: backendRecipes } = useRecipes()
+const recipes = backendRecipes
 
 const featuredRecipes = recipes
   .filter((recipe) => recipe.status?.toLowerCase() !== 'draft')

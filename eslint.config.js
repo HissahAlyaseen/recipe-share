@@ -19,8 +19,8 @@ export default defineConfig([
     },
   },
   {
-    // Express API: runs in Node, not the browser.
-    files: ['server/**/*.js'],
+    // Express API and its Vercel entry: run in Node, not the browser.
+    files: ['server/**/*.js', 'api/**/*.js'],
     languageOptions: {
       globals: globals.node,
     },

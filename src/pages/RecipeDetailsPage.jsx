@@ -17,9 +17,11 @@ import ResetCustomizationModal from '../components/cookbook/ResetCustomizationMo
 import './RecipeDetailsPage.css'
 import IngredientSubstitutions from '../components/recipes/IngredientSubstitutions'
 import RatingsReviews from '../components/recipes/RatingsReviews'
+import { useRecipe } from '../hooks/useRecipes'
 
 export default function RecipeDetailsPage() {
-  const { id } = useParams()
+  const { id: routeId } = useParams()
+  const id = /^[1-9]$/.test(routeId || '') ? routeId.padStart(24, '0') : routeId
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const { user, isAuthenticated } = useAuth()
@@ -27,7 +29,15 @@ export default function RecipeDetailsPage() {
   const activeUserId = isAuthenticated === false ? null : user?.id || null
 
   // Read recipe dynamically from storage whenever :id route param changes
-  const recipe = recipeStorage.getById(id)
+const isBackendRecipe = /^[a-f0-9]{24}$/i.test(id || '')
+
+const { recipe: apiRecipe, loading, error } =
+  useRecipe(isBackendRecipe ? id : null)
+
+const recipe = isBackendRecipe
+  ? apiRecipe
+  : /^[1-9]$/.test(id) ? recipeStorage.getById(id) : null
+
   const customization = activeUserId && recipe ? cookbookStorage.getCustomization(activeUserId, recipe.id) : null
   const isViewingCustom = Boolean(customization) && searchParams.get('customized') !== 'false'
 
@@ -129,6 +139,20 @@ export default function RecipeDetailsPage() {
     recipe.status &&
     recipe.status.toLowerCase() !== 'published' &&
     !isAuthor
+
+if (loading || error) {
+  return (
+    <div className="recipe-details-wrapper">
+      <Header />
+      <div className="details-container">
+        <p role={error ? 'alert' : 'status'}>
+          {error || 'Loading recipe...'}
+        </p>
+      </div>
+      <BottomNav />
+    </div>
+  )
+}
 
   if (!recipe || isUnavailable) {
     return (

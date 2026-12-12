@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
-import { recipeStorage } from '../services/recipeStorage'
+import { recipeApi } from '../services/recipeApi'
 import { compressImageFile } from '../utils/imageUtils'
 import RecipePreviewModal from '../components/recipes/RecipePreviewModal'
 import Toast from '../components/common/Toast'
@@ -26,7 +26,7 @@ const AVAILABLE_TAGS = [
 
 export default function AddRecipePage() {
   const navigate = useNavigate()
-  const { user } = useAuth()
+  const { user, token } = useAuth()
 
   // Form State
   const [title, setTitle] = useState('')
@@ -241,7 +241,7 @@ export default function AddRecipePage() {
 
     try {
       const payload = buildRecipePayload()
-      const newRecipe = recipeStorage.create(user.id, user.name, payload)
+      const newRecipe = await recipeApi.create(payload, token)
 
       setIsPreviewOpen(false)
       setToast({

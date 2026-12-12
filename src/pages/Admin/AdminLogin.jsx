@@ -48,7 +48,6 @@ export default function AdminLogin() {
         </label>
 
         <button className="btn btn-primary" type="submit">Log in</button>
-        <p className="admin-hint">Demo: admin@recipeshare.com / admin123</p>
       </form>
     </div>
   );
