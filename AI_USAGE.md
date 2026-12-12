@@ -82,3 +82,7 @@ Assisted-by: Google Gemini (Gemini 3.8 Flash)
 | A30 | Hissah Alyaseen | ChatGPT (GPT-6.2) | 2026-12-09 | Presentation script preparation and language refinement | Presentation script |
 | A31 | Hissah Alyaseen | ChatGPT (GPT-6.2) | 2026-12-12 | Final report sections A–D, annotated GUI screenshots, source code explanations, and individual contribution details | Final report |
 | A32 | Hissah Alyaseen | ChatGPT (GPT-6.2) | 2026-12-12 | AI declaration preparation and evidence organization | AI Declaration, AI Evidence, AI_USAGE.md |
+| C19 | Jomanah Alshammary | Claude (Claude Opus 5.5) | 2026-12-08 to 2026-12-12 | Checking the latest merged changes and running the recipe seed script on the live database; checking my part on the live site and building my presentation; final report sections e–h; Phase 7 AI documentation | None in the repository (no code changed) |
+| A33 | Jomanah Alshammary | Claude (Claude Opus 5.5) | 2026-12-08 | Presentation of my part (16 slides, HTML/PDF) with screenshots from the live site | None in the repository (presentation only) |
+| A34 | Jomanah Alshammary | Claude (Claude Opus 5.5) | 2026-12-12 | Final report sections e–h: open-source reusability, learnings and reflections, time-sheet, AI usage statement | Final report |
+| A35 | Jomanah Alshammary | Claude (Claude Opus 5.5) | 2026-12-12 | My AI Declaration entries and Phase 7 usage log rows | AI Declaration, `AI_USAGE.md` |
