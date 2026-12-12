@@ -59,3 +59,21 @@ Assisted-by: Google Gemini (Gemini 3.8 Flash)
 | A20 | Jomanah Alshammary | Claude (Claude Opus 5.5) | 2026-12-05 | Bookmark and Cookbook models and APIs, bookmark/cookbook sync, deleted-recipe cleanup helper | `server/modules/auth-users/models/Bookmark.js`, `server/modules/auth-users/models/Cookbook.js`, `server/modules/auth-users/controllers/bookmarkController.js`, `server/modules/auth-users/controllers/cookbookController.js`, `server/modules/auth-users/routes/`, `server/modules/auth-users/validators/cookbookValidator.js`, `server/modules/auth-users/utils/` |
 | A21 | Jomanah Alshammary | Claude (Claude Opus 5.5) | 2026-12-05 | Back-end setup section of the README, API documentation, Postman collection, and the Phase 5 rows in this file | `README.md`, `server/modules/auth-users/README.md`, `server/modules/auth-users/postman/`, `AI_USAGE.md` |
 | A22 | Jomanah Alshammary | Claude (Claude Opus 5.5) | 2026-12-05 | Connecting the login, sign-up, profile, preferences, bookmark and cookbook pages and the admin login / Manage Users list to the API (JWT kept in AuthContext, separate admin token, bookmark/cookbook sync, ObjectId support for recipe ids) | `src/context/AuthContext.jsx`, `src/services/authApi.js`, `src/services/userApi.js`, `src/services/savedRecipesApi.js`, `src/services/savedRecipesSync.js`, `src/services/savedRecipeCards.js`, `src/services/bookmarkStorage.js`, `src/services/cookbookStorage.js`, `src/utils/recipeIds.js`, `src/pages/LoginPage.jsx`, `src/pages/SignUpPage.jsx`, `src/pages/ProfilePage.jsx`, `src/pages/CookbookPage.jsx`, `src/components/common/BookmarkButton.jsx`, `src/components/cookbook/`, `src/services/adminUsersApi.js`, `src/context/AdminContext.jsx` (login and user list only), `src/pages/Admin/AdminLogin.jsx`, `src/pages/Admin/ManageUsers.jsx` (error line only), `vite.config.js`, `README.md` |
+
+## Phase 6 – Deployment
+
+| Log ID | Member | Tool (model) | Date | Purpose | Files affected |
+|--------|--------|--------------|------|---------|----------------|
+| C15 | Jomanah Alshammary | Claude (Claude Opus 5.5) | 2026-12-06 | Planning the free deployment (Vercel for the front end and the API, MongoDB Atlas for the database), the Vercel entry point for the API, security headers, the live deployment docs, and testing on the live site | `api/`, `vercel.json`, `eslint.config.js`, `README.md`, `server/modules/auth-users/README.md`, `AI_USAGE.md` |
+| A23 | Jomanah Alshammary | Claude (Claude Opus 5.5) | 2026-12-06 | Vercel serverless entry point that reuses the Express app and keeps one MongoDB connection; rewrites that send `/api` requests to the API and every other path to the React app | `api/index.js`, `vercel.json`, `eslint.config.js` |
+| A24 | Jomanah Alshammary | Claude (Claude Opus 5.5) | 2026-12-06 | Security headers for every response, and the live URLs and deployment steps in the documentation (no passwords) | `vercel.json`, `README.md`, `server/modules/auth-users/README.md` |
+| C16 | Hissah Alyaseen | ChatGPT | 2026-12-06 | Configuration review, recipe API integration, debugging, build verification, and documentation | `src/`, `README.md`, `AI_USAGE.md` |
+| A25 | Hissah Alyaseen | ChatGPT | 2026-12-06 | Frontend and admin recipe API integration | `src/services/recipeApi.js`, `src/context/AdminContext.jsx`, `src/pages/` |
+| A26 | Hissah Alyaseen | ChatGPT | 2026-12-06 | Build verification, dependency audit, health check, authentication API testing, and image accessibility review | `README.md` |
+
+## Phase 7
+
+| Log ID | Member | Tool (model) | Date | Purpose | Files affected |
+|--------|--------|--------------|------|---------|----------------|
+| C17 / A28 | Leen Bahubayl | Claude (Claude Opus 5.5) | 2026-12-12 | Phase 7 AI usage documentation | `AI_USAGE.md` |
+| A29 | Leen Bahubayl | Claude (Claude Opus 5.5) | 2026-12-12 | Demo video presentation slides and narration script (opening, technical insights, closing) | None in the repository (demo video only) |
